@@ -1,6 +1,6 @@
 /* px.js — 像素工具：顏色、雜訊、點陣緩衝區。所有美術都在這個格子上用程式畫出來。 */
 'use strict';
-const DENSITIES = [32, 48, 64, 96, 128];      // 倉鼠身長佔幾個像素
+const DENSITIES = [64, 96, 128, 160, 192];    // 畫面有多細：128 個世界單位佔幾個像素
 const UNIT = 128;                             // 世界單位：倉鼠全長約 128 單位
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
@@ -18,6 +18,9 @@ const ramp = s => s.split(' ').map(hex);
 const mix = (a, b, t) => rgb(
   lerp(a & 255, b & 255, t) | 0, lerp((a >> 8) & 255, (b >> 8) & 255, t) | 0, lerp((a >> 16) & 255, (b >> 16) & 255, t) | 0);
 
+/* 把 c 疊在 o 上面 */
+const lay = (o, c) => { const a = c >>> 24; return a > 253 || !o ? c : mix(o, c, a / 255); };
+
 const hash = (x, y = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function noise(x, y = 0) {
   const xi = Math.floor(x), yi = Math.floor(y), u = smooth(x - xi), v = smooth(y - yi);
@@ -32,11 +35,11 @@ class Buf {
   set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; }
   get(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : 0; }
   rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); }
-  /* 直接貼上（0 = 透明） */
+  /* 直接貼上（0 = 透明；半透明的毛尖和鬍鬚會混進底色） */
   blit(s, ox, oy) {
     ox = Math.round(ox); oy = Math.round(oy);
     const x0 = Math.max(0, -ox), x1 = Math.min(s.w, this.w - ox), y0 = Math.max(0, -oy), y1 = Math.min(s.h, this.h - oy);
-    for (let y = y0; y < y1; y++) { let a = y * s.w + x0, b = (y + oy) * this.w + ox + x0; for (let x = x0; x < x1; x++, a++, b++) { const c = s.d[a]; if (c) this.d[b] = c; } }
+    for (let y = y0; y < y1; y++) { let a = y * s.w + x0, b = (y + oy) * this.w + ox + x0; for (let x = x0; x < x1; x++, a++, b++) { const c = s.d[a]; if (c) this.d[b] = lay(this.d[b], c); } }
   }
   /* 著色器式繪圖：fn(單位座標 x,y) → 顏色或 0。k = 每單位幾像素 */
   paint(k, x0, y0, x1, y1, fn) {

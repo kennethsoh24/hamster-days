@@ -25,15 +25,16 @@ const Store = {
   mem: null,
   fresh() {
     const p = {}; for (const k in TRAITS) p[k] = +rnd(.25, .65).toFixed(2); p[pick(Object.keys(TRAITS))] = .8;
-    return { v: 1, name: '糯米糍', born: Date.now(), last: Date.now(), density: 64, food: 62, energy: 82, mood: 70, aff: 10, xp: 0, lvl: 1, hunt: .1, pers: p, tricks: {}, found: {}, log: [], trinket: null, trinketDay: '', lamp: null, clock: 'real', sound: true, lang: '', best: {}, shed: false, days: 1, day: '', trip: null, tripDay: '', album: [], friends: {}, gifts: {}, deco: {}, plays: {}, wish: null, morph: '', nature: '', hatched: 0, fam: [], eggs: 0, egg: null, farm: null, bag: {}, own: {}, morphs: { '': 1 }, garb: '', over: '', tips: {}, wardrobe: {}, guest: null, guestDay: '', skin: '' };
+    return { v: 1, name: '糯米糍', born: Date.now(), last: Date.now(), density: 128, art: 2, food: 62, energy: 82, mood: 70, aff: 10, xp: 0, lvl: 1, hunt: .1, pers: p, tricks: {}, found: {}, log: [], trinket: null, trinketDay: '', lamp: null, clock: 'real', sound: true, lang: '', best: {}, shed: false, days: 1, day: '', trip: null, tripDay: '', album: [], friends: {}, gifts: {}, deco: {}, plays: {}, wish: null, morph: '', nature: '', hatched: 0, fam: [], eggs: 0, egg: null, farm: null, bag: {}, own: {}, morphs: { '': 1 }, garb: '', over: '', tips: {}, wardrobe: {}, guest: null, guestDay: '', skin: '' };
   },
   /* 新的開始：窩裡只有一位倉鼠媽媽 */
   newborn() { const s = this.fresh(); s.farm = FARM.fresh(Date.now()); s.eggs = 1; s.morphs = {}; LIFE.lay(s, true); return s; },
-  load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.v === 1) { const f = this.fresh(); return Object.assign(f, s, { pers: Object.assign(f.pers, s.pers) }); } } catch (e) { } return null; },
+  /* art 2：和紙毛要夠細才看得到，舊存檔調細一次 */
+  load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.v === 1) { const f = this.fresh(); const o = Object.assign(f, s, { pers: Object.assign(f.pers, s.pers) }); if (s.art !== 2) { o.art = 2; o.density = Math.max(128, s.density || 0); } if (!DENSITIES.includes(o.density)) o.density = 128; return o; } } catch (e) { } return null; },
   save(s) { s.last = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
 };
 
-const RATE = { bend: 5, tailCurl: 4, tailLift: 5, wag: 6, H: 7, pitch: 5, hv: 4.5, hy: 5, hp: 6, hr: 6, jaw: 16, lid: 18, joy: 9, pupil: 5, gx: 12, gy: 12, tongue: 13, tm: 30, sprawl: 4, paw: 9, paws: 7, blush: 3, tilt: 3.5, zoom: 3, pale: 1.2, walk: 9, hold: 11, fat: 1.6, flip: 6 };
+const RATE = { bend: 5, tailCurl: 4, tailLift: 5, wag: 6, H: 7, pitch: 5, hv: 4.5, hy: 5, hp: 6, hr: 6, jaw: 16, lid: 18, joy: 9, pupil: 5, gx: 12, gy: 12, tongue: 13, tm: 30, sprawl: 4, paw: 9, paws: 7, blush: 3, tilt: 3.5, zoom: 3, pale: 1.2, walk: 9, hold: 11, gasp: 22, fat: 1.6, flip: 6 };
 const NEUTRAL = newPose();
 
 class Pet {
@@ -47,7 +48,7 @@ class Pet {
   say(...a) { this.hk.say?.(...a); }
   log(...k) { if (this.hk.demo) return; this.s.log.unshift({ t: Date.now(), k }); this.s.log.length = Math.min(this.s.log.length, 40); }
   sfx(n) { this.hk.sfx?.(n); }
-  bubble(i, t = 2.4) { this.bub = { i, t, m: t }; }
+  bubble(i, t = 2.4) { if (i === 'bang') this.gaspT = .75; this.bub = { i, t, m: t }; }
   gain(xp) { const s = this.s; if (this.hk.demo) return; s.xp += xp; if (s.xp >= xpNeed(s.lvl) && !s.shed) { s.shed = true; } }
   /* 同一個遊戲一天玩越多次，學到的越少：第一局最值得 */
   worth(k) { const s = this.s, d = new Date().toDateString(); if (s.plays.d !== d) s.plays = { d }; const n = s.plays[k] || 0; s.plays[k] = n + 1; return [1, .75, .5, .3, .2][n] || .1; }
@@ -63,8 +64,8 @@ class Pet {
   step(dt) {
     this.dt = dt; this.t += dt; const P = this.P, T = this.T, s = this.s; this.moving = 0; this.turnAmp = 0; if (this.away || this.hid) { this.bub = null; return this.stepThings(dt); } P.young += (youngOf(s) - P.young) * (1 - Math.exp(-dt * .5));
     if (!this.script || this.script.next().done) { this.script = null; if (this.hk.next) this.run('demo', this.hk.next(this)); else this.decide(); }
-    this.reflex(dt);
-    for (const k in RATE) P[k] += (T[k] - P[k]) * (1 - Math.exp(-dt * RATE[k]));
+    this.reflex(dt); this.T.gasp = (this.gaspT = Math.max(0, (this.gaspT || 0) - dt)) > 0 && this.T.lid < .5 ? 1 : 0;
+    for (const k in RATE) P[k] += (T[k] - P[k]) * (1 - Math.exp(-dt * RATE[k])); { const u = this.inCave ? 0 : sitUp(P); P.up = P.up === null ? u : P.up + clamp(u - P.up, -dt * 3.6, dt * 3); }   // 坐起來、趴下來
     // 轉身：永遠從面向玩家那一側轉過來
     const dh = T.h - P.h, mr = (this.turnRate || 3.4) * dt; if (Math.abs(dh) > .01) { P.h += clamp(dh, -mr, mr); this.turnAmp = clamp(Math.abs(dh) * 2) * .55; }
     T.walk = Math.max(this.moving > 0 ? clamp(.55 + this.moving / 90) : 0, this.turnAmp);
@@ -110,11 +111,11 @@ class Pet {
     if (this.hk.soul && SOUL.next()) return;   // 剛剛感覺到什麼，心裡已經有主意了
     const bug = this.bugs.find(g => !g.dead); if (bug && s.food < 97 && (!bug.wild || Math.random() < .35 + p.play * .5)) return this.run('hunt', bug.kind === 'moth' ? this.chaseMoth(bug) : this.hunt(bug));
     const tr = s.trinket, W = {
-      wander: (1.5 + p.play * .8) * (h >= 17 || h < 8 ? 1.4 : .8), look: 1.3 + p.cur, nose: .8, wiggle: .5 + p.play * .5, peek: (.4 + (1 - p.bold) * .9 + (1 - a) * .5) * (night ? .6 : 1.4), bask: night ? .15 : .7 + p.lazy, drink: .4, dig: .25 + p.cur * .4,
+      wander: (1.5 + p.play * .8) * (h >= 17 || h < 8 ? 1.4 : .8), look: 1.3 + p.cur, nose: .8, wiggle: .5 + p.play * .5, peek: (.4 + (1 - p.bold) * .9 + (1 - a) * .5) * (night ? .6 : 1.4), bask: night ? .15 : .7 + p.lazy, drink: .4, dig: .25 + p.cur * .4, bathe: .35 + p.lazy * .2,
       yawn: .25 + tired, sleep: (tired > .72 ? 5 : tired > .4 ? .6 * tired : 0) * (night ? .6 : 1.3) * (1 + p.lazy), ballPlay: (.35 + p.play) * (s.mood / 80), approach: .15 + a * 2 + (s.food < 35 ? .9 : 0) + p.bold * .5, watchWin: .5 + p.cur * .4 + (night ? .5 : 0),
       sneeze: .4, stash: this.t < 60 ? .3 : .55 + p.glut * .5, chase: .3 + p.play * .3, glass: a > .4 ? .25 + a * .6 : 0, trinket: tr && !tr.done ? 1.2 + p.cur * 1.5 : tr ? .3 : 0, gift: tr && tr.done && a > .6 && !tr.gift ? .9 : 0, belly: a > .8 ? .4 : 0, practice: Object.keys(s.tricks).some(k => s.tricks[k] >= 1) ? .5 + p.play * .3 : 0, sulk: s.mood < 30 || hungry > .85 ? 1 : 0, stare: .5 + a,
       sig: NATURE[s.nature] ? 1.7 : 0, meet: this.hk.mates?.().length ? .9 + p.bold * .5 : 0, brood: this.hk.egg?.() ? .8 : 0, sniff: this.hk.mush?.() ? .45 + p.cur * .3 : 0
-    }, N = NATURE[s.nature]?.w || {}; for (const k in N) W[k] *= N[k]; if (this.hk.soul) for (const k in W) W[k] *= SOUL.bias(s, k); if (this.hk.mate) for (const k of ['ballPlay', 'peek', 'trinket', 'gift', 'belly', 'glass', 'sulk', 'drink', 'watchWin']) W[k] = 0;
+    }, N = NATURE[s.nature]?.w || {}; for (const k in N) W[k] *= N[k]; if (this.hk.soul) for (const k in W) W[k] *= SOUL.bias(s, k); if (this.hk.mate) for (const k of ['ballPlay', 'peek', 'trinket', 'gift', 'belly', 'glass', 'sulk', 'drink', 'bathe', 'watchWin']) W[k] = 0;
     let best = 'look', bv = -1; for (const k in W) { const ago = this.t - (this.recent[k] ?? -999), v = W[k] * clamp(ago / 70, .04, 1) * -Math.log(1 - Math.random() * .97); if (v > bv) { bv = v; best = k; } }
     this.run(best, this[best]());
   }
@@ -136,7 +137,7 @@ class Pet {
   }
   *face(h, v = 4) { this.turnRate = v; this.T.h = h; for (let t = 0; t < 2 && Math.abs(this.P.h - h) > .12; t += this.dt) yield; this.turnRate = 0; }
   *lick(n = 1, fwd = 0) { this.T.tm = fwd; for (let i = 0; i < n; i++) { this.T.tongue = 1; this.T.hp = fwd ? this.T.hp : .16; yield* this.wait(.22); if (!fwd) this.sfx('lick'); this.T.tongue = 0; yield* this.wait(.2); } }
-  *chew(n = 4) { this.T.hold = 1; this.T.H = 14.5; for (let i = 0; i < n * 1.5; i++) { this.T.jaw = .3; this.T.hp = -.02; yield* this.wait(.1); this.T.jaw = 0; this.T.hp = -.07; this.sfx('chew'); yield* this.wait(.12); } this.T.hold = 0; this.stuffed = this.t + 14; this.T.hp = .1; }
+  *chew(n = 4, f = 'seed') { this.P.food = f; this.T.hold = 1; this.T.H = 14.5; for (let i = 0; i < n * 1.5; i++) { this.T.jaw = .3; this.T.hp = -.02; yield* this.wait(.1); this.T.jaw = 0; this.T.hp = -.07; this.sfx('chew'); yield* this.wait(.12); } this.T.hold = 0; this.stuffed = this.t + 14; this.T.hp = .1; }
   /* 從臉頰裡掏出一顆存貨，坐下來慢慢啃 */
   *stash() { yield* this.face(pick([1.2, Math.PI - 1.2])); this.stuffed = this.t + 30; this.T.hp = .1; yield* this.wait(.5); yield* this.lick(2); this.say('從臉頰裡掏出一顆瓜子'); this.bubble('seed', 2); this.sfx('n3'); yield* this.wait(.3); yield* this.chew(6); this.stuffed = 0; this.find('stash'); this.T.joy = this.T.lid = 1; yield* this.wait(.9); this.T.joy = this.T.lid = 0; this.s.food = clamp(this.s.food + 1, 0, 100); }
   *leaveCave() { this.T.h = Math.PI / 2; this.T.hy = 0; this.T.H = 12; yield* this.wait(.4); while (this.z < 24) { this.z += this.dt * 14; this.moving = 26; if (this.z > 15) this.inCave = false; yield; } this.inCave = false; }
@@ -155,7 +156,8 @@ class Pet {
   *nose() { yield* this.wait(.3); yield* this.lick(1 + (Math.random() * 2 | 0)); this.find('nose'); this.say('搓搓臉，洗乾淨了'); yield* this.wait(rnd(.6, 1.6)); }
   *wiggle() { this.T.wag = .5; this.T.tailLift = .35; this.T.wagF = 1.8; yield* this.wait(rnd(1.5, 2.6)); this.T.hy = -.6; yield* this.wait(.8); }
   *yawn() { this.T.H = 9; this.T.pitch = .12; this.T.sprawl = .8; yield* this.wait(.6); this.T.hp = .5; this.T.jaw = 1; this.T.lid = .9; yield* this.wait(1.1); this.T.jaw = 0; this.T.lid = .3; this.T.hp = 0; yield* this.wait(.4); yield* this.lick(1); }
-  *drink() { yield* this.go(SPOT.dish.x - 46, 38, 24); yield* this.face(.12); this.T.hv = 0; this.T.hp = -.5; this.T.H = 10; this.say('正在喝水'); yield* this.wait(.5); for (let i = 0; i < 7; i++) { this.w.dish = .5; yield* this.lick(1, 1); if (i % 3 === 0) this.sfx('drop'); } this.T.hp = .3; this.s.mood = clamp(this.s.mood + 2, 0, 100); yield* this.lick(1); }
+  *drink() { yield* this.go(SPOT.bottle.x - 35, SPOT.bottle.z, 24); yield* this.face(.34); this.T.hv = 0; this.T.hp = .3; this.T.H = 12; this.say('正在喝水'); yield* this.wait(.5); for (let i = 0; i < 7; i++) { this.w.dish = .7; yield* this.lick(1, 1); if (i % 3 === 0) this.sfx('drop'); } this.T.hp = 0; this.s.mood = clamp(this.s.mood + 2, 0, 100); yield* this.lick(1); }
+  *bathe() { const B = SPOT.bath, puff = (n = 1) => { while (n--) this.w.puff('flake', this.x + rnd(-22, 22), groundLine(B.z) - rnd(2, 12), { vx: rnd(-30, 30), vy: rnd(-42, -18), g: 120, life: .6 }); }; yield* this.go(B.x, B.z, 30); yield* this.face(1.3); this.say('在洗沙浴'); this.T.hp = -.4; for (let i = 0; i < 6; i++) { this.T.paw = i % 2; puff(2); if (i % 3 === 0) this.sfx('sand'); yield* this.wait(.17); } this.T.paw = 0; this.T.hp = 0; this.T.joy = 1; for (let i = 0; i < 8; i++) { this.T.hr = i % 2 ? .42 : -.42; this.T.bend = i % 2 ? .3 : -.3; puff(3); if (i % 2) this.sfx('sand'); yield* this.wait(.24); } this.T.hr = this.T.bend = 0; this.T.joy = 0; this.s.mood = clamp(this.s.mood + 3, 0, 100); yield* this.look(1); }
   *dig() { yield* this.go(SPOT.dig.x + rnd(-20, 20), 32); this.T.hp = -.45; this.T.H = 10; this.say('在木屑裡挖呀挖'); for (let i = 0; i < 12; i++) { this.T.paw = i % 2; this.w.puff('dust', this.head.x + rnd(-6, 6), this.head.y + 26, { vx: rnd(-24, 24), vy: rnd(-34, -16), g: 110, life: .6 }); if (i % 3 === 0) this.sfx('sand'); yield* this.wait(.16); } this.T.paw = 0; this.T.hp = .1; yield* this.look(2); }
   *peek() {
     yield* this.enterCave(); this.say('躲進木屋了'); this.T.H = 9; this.T.lid = 1; yield* this.wait(rnd(1.2, 3));
@@ -223,7 +225,7 @@ class Pet {
   *sneeze() { this.T.hp = .4; this.T.lid = .7; this.T.jaw = .4; yield* this.wait(.7); this.T.hp = -.5; this.T.jaw = .8; this.T.lid = 1; this.hopUp(38); this.sfx('sneeze'); for (let i = 0; i < 4; i++) this.fx('dust', { dy: 16, vx: rnd(-30, 30), vy: rnd(-12, 4), life: .5 }); yield* this.wait(.25); this.T.jaw = 0; this.T.hp = .1; this.T.lid = 0; this.bubble('what', 1.4); this.find('sneeze'); this.say('打了個小噴嚏'); yield* this.look(2); }
   *chase() { this.say('後面那是誰？'); const d = Math.cos(this.P.h) >= 0 ? 1 : -1; this.T.bend = 1.5 * d; this.T.tailCurl = 1.4 * d; yield* this.wait(.5); yield* this.spinRaw(2, 6.5); this.T.bend = this.T.tailCurl = 0; this.T.hr = .35; this.find('chase'); this.bubble('what', 1.4); yield* this.wait(1.2); }
   *spinRaw(n, v) { const s = this.P.h; let a = 0; while (a < TAU * n) { const d = v * this.dt; a += d; this.P.h += d; this.T.h = this.P.h; this.moving = 50; yield; } this.P.h -= TAU * n; this.T.h = s; }
-  /* 螢幕前的站位：避開水盆 */
+  /* 螢幕前的站位：避開飯碗 */
   front(o = VW / 2) { const x = clamp((this.hk.cam?.() ?? 0) + o, 60, 420), d = SPOT.dish.x; return Math.abs(x - d) < 64 ? d + (x < d ? -64 : 64) : x; }
   *approach(called) {
     const cx = this.front(); yield* this.go(cx, 40, called ? 44 : 26); const B = this.ball; if (Math.abs(B.x - this.x) < 44) { B.v = (B.x < this.x ? -1 : 1) * 85; B.vy = 40; this.sfx('tock'); } this.turnRate = 3; this.T.h = Math.PI / 2; Object.assign(this.T, { hv: 0, hp: .26, tilt: .2, zoom: 1.75 }); yield* this.wait(1); const b = bondOf(this.s.aff);
@@ -261,7 +263,7 @@ class Pet {
       g.w = Math.max(g.w, .5); const ok = g.kind === 'worm' || Math.random() < .5 + s.hunt * .45 + tries * .08; this.T.jaw = 1; this.T.H = 13; const x0 = this.x; g.held = ok;
       yield* this.wait(.14, q => { this.x = x0 + side * 9 * q; this.moving = 90; }); this.sfx('snap');
       if (ok && Math.abs(g.x - this.x) < 60) {
-        g.dead = true; this.T.jaw = 0; this.T.hp = .1; yield* this.chew(4); this.T.joy = 1; this.T.lid = 1; yield* this.wait(.5); this.T.lid = 0; this.T.joy = 0; yield* this.lick(2);
+        g.dead = true; this.T.jaw = 0; this.T.hp = .1; yield* this.chew(4, g.kind); this.T.joy = 1; this.T.lid = 1; yield* this.wait(.5); this.T.lid = 0; this.T.joy = 0; yield* this.lick(2);
         const w = g.kind === 'worm'; s.food = clamp(s.food + (w ? 17 : 11), 0, 100); s.mood = clamp(s.mood + (w ? 5 : 11), 0, 100); s.hunt = clamp(s.hunt + (w ? .004 : .02)); this.gain(w ? 5 : 9); if (!g.wild) this.love(w ? 2 : 1.6); this.trait('glut', w ? .006 : .002); if (!w) { this.trait('play', .005); this.wish('cricket'); } this.say(w ? '吃掉紅蘿蔔了' : '接到爆米花了！'); if (!g.wild) this.fx('heart'); break;
       }
       g.held = false; g.vy = 90; g.vx = side * 60; g.y = .1; g.w = 1.4; g.dir = side; this.T.jaw = 0; this.sfx('miss'); this.bubble('what', 1); this.say('差一點點！'); yield* this.wait(.7);

@@ -29,7 +29,7 @@ const CLOSET = (() => {
 
   /* 小頭像：戴著的樣子；還拿不到的只有影子 */
   function face(id, m, dark) {
-    const W = 50, H = 46, one = g => { const b = new Buf(W, H), p = newPose(); wear(m, g); Object.assign(p, { h: 1.2, t: 1, pupil: .8, hp: .1, tilt: .2 }); GR.draw(b, p, W / 2 - 6, H + (id === 'bow' ? -5 : 7), .72, { noShadow: true }); return b; }, a = one(id); if (!dark) return a;
+    const W = 50, H = 46, one = g => { const b = new Buf(W, H), p = newPose(); wear(m, g); Object.assign(p, { h: 1.32, hv: 0, t: 1, tilt: .2 }); GR.bust(b, p, W / 2, id === 'bow' ? 19 : 31, .74, dark ? { line: 0 } : {}); return b; }, a = one(id); if (!dark) return a;
     const z = one(''), S = hex('#6a4a42'); a.d.forEach((c, i) => { if (c !== z.d[i] && c !== CLOTH_LINE) a.d[i] = S; else if (c) a.d[i] = mix(c, hex('#c8a890'), .55); }); return a;
   }
   /* 試衣間：在窩裡走一圈給你看。節日款連佈置一起預覽 */
@@ -40,9 +40,9 @@ const CLOSET = (() => {
   }
   function show(id, s, t, dark) {
     const b = new Buf(CW, CH), q = t % 8, p = newPose(), spin = q < 3 ? 0 : smooth((q - 3) / 4), young = youngOf(s); b.d.set(room(GARB[id].w || '').d); Object.assign(p, { t, h: 1.15 + spin * TAU, hv: q < 3 ? .3 : 0, hp: .16, tilt: .28, pupil: .85, wag: .25, young, walk: q > 3 && q < 7 ? .5 : 0, phase: spin * 5, hr: q < 3 ? Math.sin(q / 3 * TAU) * .28 : 0, lid: t % 3.7 < .14 ? 1 : 0, joy: q > 7.2 ? .5 : 0, blush: likes(s, id) ? .9 : .2 });
-    const k = 1.02 / (1 - .22 * young), at = g => { const o = new Buf(CW, CH); o.clear(0xfffe01fd >>> 0); wear(s.morph, g); GR.draw(o, p, 80 - Math.cos(p.h) * 14, 111, k, { noShadow: true }); return o; }, a = at(id), z = dark ? at('') : null, K = 0xfffe01fd >>> 0;
-    b.paint(1, 30, 100, 130, 119, (x, y) => { const e = ((x - 80) / 42) ** 2 + ((y - 110) / 7) ** 2; return e < 1 ? mix(b.get(x, y), PAL.line, .34) : 0; });
-    a.d.forEach((c, i) => { if (c !== K) b.d[i] = dark && c !== z.d[i] && c !== CLOTH_LINE ? hex('#4a3238') : (c | 0xff000000) >>> 0; }); return b;
+    const k = 1.12 / (1 - .22 * young), at = g => { const o = new Buf(CW, CH); wear(s.morph, g); GR.draw(o, p, 80, 112, k, { noShadow: true }); return o; }, a = at(id), z = dark ? at('') : null;
+    b.paint(1, 30, 100, 130, 119, (x, y, i, j) => { const e = ((x - 80) / 34) ** 2 + ((y - 110) / 7) ** 2; return e < 1 ? mix(b.get(i, j), PAL.line, .38) : 0; });
+    a.d.forEach((c, i) => { if (c) b.d[i] = dark && c !== z.d[i] && c !== CLOTH_LINE ? hex('#4a3238') : (lay(b.d[i], c) | 0xff000000) >>> 0; }); return b;
   }
   return { IDS, GIFT, now, on, mate, put, state, list, daily, buy, likes, span, plan, face, show };
 })();

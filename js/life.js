@@ -48,7 +48,7 @@ const LIFE = (() => {
   }
   /* 木屑堆的小窩 */
   function nest(q, k, x, y) { q.paint(k, x - 26, y - 9, x + 26, y + 5, (u, v, i, j) => { const e = ((u - x) / 24) ** 2 + ((v - y + 1) / 5.6) ** 2 + (noise(u * .5, v * .5) - .5) * .5; return e > 1 ? 0 : PAL.sand[clamp(Math.round(2.9 - (v - y + 4) * .22 + (noise(u * .8, v * 1.6) - .5) * 3), 1, 4)]; }); q.outline(PAL.line); }
-  const face = (r, W = 40, H = 34) => { const b = new Buf(W, H), p = newPose(); wear(r.morph, typeof CLOSET === 'undefined' ? '' : r.wardrobe && r.fam ? CLOSET.on(r) : r.garb); p.h = 1.4; p.young = youngOf(r); p.t = 1; p.pupil = .8; p.hp = .1; p.tilt = .2; GR.draw(b, p, W / 2 - 1, H + 4, .7, { noShadow: true }); return b; };
-  const eggIcon = m => { const b = new Buf(44, 38); mama(b, .62, 34, 56, { m }); return b; };
+  const face = (r, W = 40, H = 34) => { const b = new Buf(W, H), p = newPose(); wear(r.morph, typeof CLOSET === 'undefined' ? '' : r.wardrobe && r.fam ? CLOSET.on(r) : r.garb); p.h = 1.42; p.hv = 0; p.young = youngOf(r); p.t = 1; p.tilt = .2; GR.bust(b, p, W / 2, H * .62, W / 56 / (1 - .24 * p.young)); return b; };
+  const eggIcon = m => { const b = new Buf(44, 38), p = newPose(); wear(m || '', ''); Object.assign(p, { h: 1.42, hv: 0, t: 1, tilt: .2, mama: 1 }); GR.bust(b, p, 22, 23, .78); return b; };
   return { PF, MAX, COST, all, lay, care, pass, born, take, record, swap, upgrade, mum, big, mumAt, mama, nest, face, eggIcon };
 })();

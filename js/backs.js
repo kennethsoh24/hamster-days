@@ -2,11 +2,11 @@
    牆面不存顏色：RGB 存光線倍率、alpha 存色階（200–204），小工具再套用桌布色。 */
 'use strict';
 const BACKS = (() => {
-  const K = .5, H = 112, INS = 30, HOURS = [0, 4.6, 5.4, 6.4, 7.4, 8.8, 11, 14, 16, 17.2, 18, 18.7, 19.4, 20.4, 22], SEASONS = ['winter', 'spring', 'summer', 'autumn'], TAGS = { room: { w: 112, cam: 56 }, hall: { w: 232, cam: 16 } }, WALL = ramp('#7a473b #8a5345 #995f50 #a66b5b #b37868');
+  const K = .5, H = 112, INS = 30, HOURS = [0, 4.6, 5.4, 6.4, 7.4, 8.8, 11, 14, 16, 17.2, 18, 18.7, 19.4, 20.4, 22], SEASONS = ['winter', 'spring', 'summer', 'autumn'], TAGS = { room: { w: 112, cam: 56 }, hall: { w: 232, cam: 16 } }, WALL = PAL.wall;
   /* 借用遊戲的視窗設定，畫完還回去 */
   const lend = fn => { const k = [VW, VH, HZ, DY, LAMP.y, Sprites.cache, PAL.wall]; try { return fn(); } finally { [VW, VH, HZ, DY, LAMP.y, Sprites.cache, PAL.wall] = k; } };
   function shot(tag, hour, season, wall, lit, fest = '', at = 3, real = '') {
-    const { w, cam } = TAGS[tag]; PAL.wall = wall; setView(w / K, H / K, INS); const W = new World(), b = new Buf(w, H); W.t = at; W.noDish = true; W.fest = fest; W.real = real; if (!lit) W.light = () => { }; FETE.X.bare = tag === 'room'; try { W.render(b, K, cam, hour, season, []); } finally { FETE.X.bare = false; } return b;   // 2×2 那邊是名字和心心，不掛襪子
+    const { w, cam } = TAGS[tag]; PAL.wall = wall; setView(w / K, H / K, INS); const W = new World(), b = new Buf(w, H); W.t = at; W.noDish = W.bare = true; W.fest = fest; W.real = real; if (!lit) W.light = () => { }; FETE.X.bare = tag === 'room'; try { W.render(b, K, cam, hour, season, []); } finally { FETE.X.bare = false; } return b;   // 2×2 那邊是名字和心心，不掛襪子
   }
   const windowAt = tag => lend(() => { const { w, cam } = TAGS[tag]; setView(w / K, H / K, INS); return [((WORLD_W - VW) * .275 + VW / 2 - 6 - Math.round(cam * .55 * K) / K) * K, (60 + DY * .84) * K]; });
   const back = (tag, hour, season, fest = '') => lend(() => { FETE.X.dark = true; try {

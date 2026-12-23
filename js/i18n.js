@@ -554,7 +554,7 @@ const DICT = {};
 紅帽子的人，有來過嗎？|Did the red hat person come yet?|赤い帽子の人、もう来た？
 頭變重了，不過很好看|My head is heavier, but I look good|頭が重い。でも似合ってる
 戴著它，影子都不一樣了|Even my shadow looks different|影まで、ちがって見える
-再幫我照一下水盆|Let me see the water dish again|もう一回、水皿に映して
+再讓我照一下玻璃|Let me see myself in the glass again|もう一回、ガラスに映して
 我也是。不要跟別人說|Me too. Don’t tell anyone|こっちも。だれにも言わないで
 鬍鬚自己動起來了|My whiskers started moving by themselves|ひげが勝手に動いてる
 再說一次，剛剛沒聽清楚|Say it again, I didn’t quite hear|もう一回。よく聞こえなかった
@@ -677,7 +677,7 @@ const DICT = {};
 聖誕樹下有一包瓜子，上面寫著牠的名字。|A bag of seeds was under the tree with its name on.|ツリーの下に、名前の書かれた種の包み。
 換到了{0}。|Traded seeds for the {0}.|種で{0}を手に入れた。
 脫下來，收好了|Taken off and put away|ぬいで、しまった
-牠照了好久的水盆，超喜歡|It keeps checking its reflection. It loves this|水鏡をずっと見てる。大のお気に入り
+牠對著玻璃照了好久，超喜歡|It keeps checking its reflection in the glass. It loves this|ガラスに映る自分をずっと見てる。大のお気に入り
 牠歪頭看了看自己，挺胸了|It takes a look, then stands a little taller|首をかしげて、むねをはった
 節日佈置|Holiday decorations|季節のかざり
 現在是{0}|Now: {0}|いまは{0}
@@ -1161,9 +1161,9 @@ Lv.{0} 解鎖|Unlocks at Lv.{0}|Lv.{0} で解放
 櫻花木屑|Sakura chips|さくらのおがくず
 炭色木屑|Charcoal chips|炭色のおがくず
 植物|Plants|植物
-貓草|Cat grass|ねこ草
-仙人掌|Cactus|サボテン
-竹子|Bamboo|竹
+小米穗|Millet sprays|あわの穂
+乾燥花|Dried flowers|ドライフラワー
+蘋果枝|Apple twigs|りんごの枝
 吊燈|Lamp|ランプ
 紅燈罩|Red shade|赤いかさ
 薄荷燈罩|Mint shade|ミントのかさ
@@ -1345,7 +1345,7 @@ Lv.{0} 可以學|Unlocks at Lv.{0}|Lv.{0} で覚えられる
 睡得正香，晚點再表演|Fast asleep. Ask again later|ぐっすり寝ています。またあとで
 開了燈|Lamp on|ランプをつけた
 關了燈|Lamp off|ランプを消した
-葉子裡飄出一顆蒲公英|A dandelion puff floated out|葉っぱからわたげが飛び出した
+草堆裡飄出一顆蒲公英|A dandelion puff floated out of the hay|草の中からわたげが飛び出した
 一隻新的倉鼠住進來了|A new hamster has moved in|新しいハムスターがやってきた
 點中間，摸摸牠|Tap the middle button to pet it|まんなかを押して、なでてみて
 {0}還記得你|{0} remembers you|{0}は覚えていたよ
@@ -1442,6 +1442,7 @@ Lv.{0} 可以學|Unlocks at Lv.{0}|Lv.{0} で覚えられる
 追一顆蒲公英，沒有追到|chased a dandelion puff and missed|わたげを追いかけて逃げられた
 搓搓臉，洗乾淨了|Washed its face|顔をごしごし、きれい
 正在喝水|Having a drink|水を飲んでいる
+在洗沙浴|Taking a sand bath|砂浴び中
 在木屑裡挖呀挖|Digging in the wood chips|おがくずをほりほり
 躲進木屋了|Went into the hut|小屋にかくれた
 在滾輪上狂奔|Racing on the wheel|回し車で全力疾走
@@ -1535,7 +1536,7 @@ Lv.{0} 可以學|Unlocks at Lv.{0}|Lv.{0} で覚えられる
 倉鼠的窩，可以直接觸碰|The hamster’s home. You can touch it|ハムスターのおうち。直接さわれます
 設計|Design|デザイン
 同一隻倉鼠，五種像素|One hamster, five pixel sizes|同じハムスター、五つのドット
-五格共用同一副骨架，動作完全同步。每種密度各自重畫：低密度放大眼睛、合併斑點，高密度才長出腳趾和鼻孔。點一格就套用。|All five share one skeleton and move in sync. Each size is drawn afresh: fewer pixels mean bigger eyes and merged spots, more pixels add toes and nostrils. Tap one to use it.|五つとも同じ骨格で、動きは完全に同期。低い密度では目を大きく、斑点をまとめ、高い密度では指や鼻の穴まで描きます。タップで切り替え。
+同一副骨架，動作完全同步。格子越細，和紙的毛尖、鬍鬚和淡墨陰影越清楚；手機比較舊、覺得慢的話，選粗一點。點一格就套用。|One skeleton, moving in sync. The finer the grid, the clearer the fur tips, whiskers and soft ink shading. If your phone feels slow, pick a coarser one. Tap one to use it.|同じ骨格で、動きは完全に同期。細かいほど、毛先やひげ、淡い墨の影がはっきり見えます。動きが重いときは粗めに。タップで切り替え。
 動畫圖鑑|Animation gallery|動きの図鑑
 呼吸、眨眼、視線和動作分層疊加，所以同一個動作每次都有一點不同。|Breathing, blinking, gaze and action are separate layers, so no move plays exactly the same twice.|呼吸、まばたき、視線、動作を重ねているので、同じ動きでも毎回少し違います。
 三顆鍵，一條規則|Three buttons, one rule|ボタンは三つ、ルールは一つ
@@ -1562,7 +1563,7 @@ Lv.{0} 可以學|Unlocks at Lv.{0}|Lv.{0} で覚えられる
 融入手機，不是另一部機器|Part of the phone, not another machine|もう一台の機械ではなく、スマホの一部に
 沒有外殼、沒有邊框。倉鼠窩一直延伸到螢幕頂端，文字用手機自己的字型，三顆鍵浮在一條膠囊上，形狀來自主畫面的時鐘和搜尋列。|No shell, no frame. The hamster home runs to the top edge, text uses the phone’s own font, and the three keys float on a pill shaped like the clock and search bar on the home screen.|外枠はありません。おうちは画面の上端まで広がり、文字は端末のフォント、3つのキーはホーム画面の時計と検索バーの形をした帯に浮かびます。
 留白就是牆|The empty wall is the point|余白は壁になる
-花形窗、素牆、軟軟的木屑。名字和一句近況寫在牆上，其他都收起來。|A scalloped window, a plain wall, soft wood chips. Its name and one line of news sit on the wall. The rest stays put away.|花形の窓、素の壁、やわらかいおがくず。壁には名前とひとことだけ。ほかはしまっておきます。
+木框玻璃缸、厚厚的木屑，隔著玻璃看得到花形窗。名字和一句近況寫在牆上，其他都收起來。|A glass tank in a wooden frame, deep wood chips, and a scalloped window beyond the glass. Its name and one line of news sit on the wall. The rest stays put away.|木枠のガラスケージに、ふかふかのおがくず。ガラスの向こうに花形の窓。壁には名前とひとことだけ。ほかはしまっておきます。
 身體就是狀態列|The body is the status bar|体がステータスバー
 倉鼠把食物藏在臉頰。吃得飽臉頰就鼓，餓久了就扁。瞇起眼睛是舒服。|Hamsters keep food in their cheeks: puffed when fed, flat when hungry. Squinting means comfy.|ハムスターはほおに食べ物をためます。満腹ならふくらみ、空腹だとぺたんこ。目を細めたらごきげん。
 換毛就是升級|A new coat is a level up|換毛がレベルアップ

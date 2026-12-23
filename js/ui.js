@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), scr = $('scr'), ctx = scr.getContext('2d');
   let st, pet, world, mode = 'watch', cur = 0, list = null, page = 0, game = null, GameCls = null, gameArg, cam = 70, idleT = 0, low, lowC = document.createElement('canvas'), mid = document.createElement('canvas'), tick = 0, forceHour = null, fastH = 8, saveOK = true;
   const now = new Date(), season = seasonOf(now.getMonth());
-  const FPS = { 32: 10, 48: 12, 64: 15, 96: 20, 128: 24 };
+  const FPS = { 64: 15, 96: 20, 128: 24, 160: 24, 192: 24 };
   const hour = () => { if (st.clock === 'fast') return fastH; if (st.clock !== 'real') return { dawn: 6.4, day: 11, dusk: 18, night: 22 }[st.clock]; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const dark = () => { const h = hour(); return h < 5.5 || h > 19.2; };
 
@@ -65,7 +65,7 @@
   /* 換上、脫下。回傳要說的話 */
   function don(id) {
     if (pet.away) return ['牠不在家，先叫牠回來吧']; const off = CLOSET.on(st) === id; toasts.length = 0; CLOSET.put(st, off ? '' : id); TRIP.repack(st); suit(); if (off) { save(); return ['脫下來，收好了']; }
-    const L = CLOSET.likes(st, id), day = TRIP.key(Date.now()); if (st.garbDay !== day) { st.garbDay = day; st.mood = clamp(st.mood + (L ? 14 : 6), 0, 100); pet.love(L ? 1.5 : .5); } if (!pet.asleep && pet.act !== 'shed') pet.run('dressed', pet.trick(L ? 'dance' : 'spin')); save(); return L ? ['牠照了好久的水盆，超喜歡'] : ['牠歪頭看了看自己，挺胸了'];
+    const L = CLOSET.likes(st, id), day = TRIP.key(Date.now()); if (st.garbDay !== day) { st.garbDay = day; st.mood = clamp(st.mood + (L ? 14 : 6), 0, 100); pet.love(L ? 1.5 : .5); } if (!pet.asleep && pet.act !== 'shed') pet.run('dressed', pet.trick(L ? 'dance' : 'spin')); save(); return L ? ['牠對著玻璃照了好久，超喜歡'] : ['牠歪頭看了看自己，挺胸了'];
   }
   function festive(o) {
     if (!o) return; if (o.gift) { toast('{0}的禮物：{1}', t(FEST.ALL[o.f]?.n || '生日'), GARB[o.gift].n); toast('牠已經戴上了，在「衣櫥」可以換'); pet.log('收到{0}，馬上戴起來了。', GARB[o.gift].n); if (!pet.away && !pet.asleep && !game) pet.run('dressed', pet.trick('spin')); } if (o.bonus) { toast('聖誕樹下有禮物：{0} 顆瓜子', o.bonus); pet.log('聖誕樹下有一包瓜子，上面寫著牠的名字。'); } save();
@@ -199,7 +199,7 @@
   }
   function shelf(own, nm, at = 0) { const S = st.deco.shelf || (st.deco.shelf = []); openList('層板', own.map((g, i) => ({ n: nm(g), d: S.includes(g) ? '擺出來了' : '收起來了', go: () => { if (S.includes(g)) S.splice(S.indexOf(g), 1); else { S.push(g); if (S.length > 4) S.shift(); } redress(); save(); shelf(own, nm, i); } })), decorate); cur = at; render(); }
   const shirt = b => { G.L(b, 1, 12, 2, 13.500, 3, 1, PAL.line); G.L(b, 1, 12, 5, 12, 3, 1, PAL.line); b.paint(1, 2, 5, 22, 22, (x, y) => { const d = Math.abs(x - 12), arm = d < 9.500 && y > 5 + d * .35 && y < 12 + d * .1 && y < 13.500, body = d < 5.600 && y < 21; if (!arm && !body) return 0; if (d < 2 && y < 7) return 0; return Math.floor(y / 2.500) % 2 ? hex('#fff3dc') : hex('#d2322e'); }); b.outline(PAL.line); };
-  const eggMini = () => { const b = new Buf(24, 24); LIFE.mama(b, .42, 27, 52, { m: '' }); return b; };
+  const eggMini = () => { const b = new Buf(24, 24); wear('', ''); GR.bust(b, Object.assign(newPose(), { h: Math.PI / 2, hv: 0, t: 1, tilt: .2 }), 12, 14, .5); return b; };
   const icon = (n, on) => { const c = document.createElement('canvas'), k = .75, b = new Buf(24, 24); const E = (x, y, r, h) => G.E(b, 1, x, y, r, r, hex(h)); if (n === 'worm') { DRAW.seed(b, 1.15, 10, 10, -.7, 1.5); } else if (n === 'ball') DRAW.ball(b, 1, 12, 20.5, 0); else if (n === 'star') { E(12, 15, 4.6, '#c9552f'); E(5.5, 10, 2.2, '#c9552f'); E(10, 5.5, 2.3, '#c9552f'); E(15.5, 5.5, 2.3, '#c9552f'); E(19.5, 10, 2.2, '#c9552f'); } else if (n === 'log') { b.rect(5, 3, 15, 18, hex('#2f6f7e')); b.rect(7, 5, 12, 14, hex('#fff3dc')); for (let i = 0; i < 4; i++) b.rect(9, 7 + i * 3, i === 3 ? 5 : 8, 1, hex('#8a6a52')); } else if (n === 'dex') { b.rect(4, 3, 16, 18, hex('#d9573a')); b.rect(4, 3, 3, 18, hex('#a83224')); b.rect(9, 6, 9, 10, hex('#fff3dc')); E(13.5, 12.6, 2.8, '#2b131c'); for (const x of [10.6, 13.5, 16.4]) E(x, 8.6, 1.1, '#2b131c'); } else if (n === 'fam') { b.blit(eggMini(), 0, 0); } else if (n === 'garb') shirt(b); else if (n === 'cam') { b.rect(3, 7, 18, 13, hex('#2f6f7e')); b.rect(3, 7, 18, 3, hex('#72b0b4')); b.rect(8, 4, 8, 3, hex('#2f6f7e')); E(12, 14, 5, '#fff3dc'); E(12, 14, 3.6, '#2b131c'); E(11, 13, 1.3, '#fff8ea'); b.rect(17, 9, 2, 2, hex('#f2545b')); } else { b.rect(6, 14, 12, 8, hex('#cf6b43')); b.rect(5, 13, 14, 3, hex('#e68a5c')); for (const [x, y, w] of [[8, 6, 2], [12, 2, 2], [16, 5, 2]]) b.rect(x - 1, y, w, 13 - y, PAL.leaf[2]); b.rect(11, 2, 1, 11, PAL.leaf[4]); b.rect(7, 6, 1, 7, PAL.leaf[3]); b.rect(15, 5, 1, 8, PAL.leaf[3]); } c.width = c.height = 24; put(c.getContext('2d'), b); return c; };
   function put(cx, b) { cx.putImageData(new ImageData(new Uint8ClampedArray(b.d.buffer), b.w, b.h), 0, 0); }
 
@@ -223,7 +223,7 @@
     if ((hudT += dt) < .12) return; const d = hudT; hudT = 0; if (!st.skin) return; const beat = pet.act === 'petting' ? (performance.now() / 160 | 0) % 6 : -1, key = [st.aff | 0, st.food | 0, st.energy | 0, beat].join(); if (key !== hud.k) { hud.k = key; put($('love').getContext('2d'), PIX.hearts(st.aff, beat)); const u = $('hud').querySelectorAll('u i'); u[0].style.width = clamp(st.food / 100) * 100 + '%'; u[1].style.width = clamp(st.energy / 100) * 100 + '%'; $('hud').hidden = mode === 'egg' || mode === 'game'; }
     $('hud').hidden = !!st.egg?.main || mode === 'game'; if (st.skin !== 'talk') return;
     const egg = !!st.egg?.main, x = !mur.hidden && M9.x ? M9.x : $('cap').textContent || status(); if (x !== type9.x) { type9.x = x; type9.n = still9 ? 999 : 0; } if (type9.n < x.length + 2) { type9.n += d * (LANG === 'en' ? 42 : 22); $('bline').textContent = x.slice(0, Math.ceil(type9.n)); } const n = $('who').textContent; if ($('bname').textContent !== n) $('bname').textContent = n;
-    const b = new Buf(46, 44); if (egg) LIFE.mama(b, .8, 24, 42, { big: LIFE.big(st.egg), a: E.a, m: st.egg.m, hot: E.hot, t: E.t, out: E.out, pose: { h: 1.22 } }); else if (!pet.away) { wear(st.morph, pet.g); GR.draw(b, Object.assign({}, pet.P, { h: 1.22 + clamp(pet.P.hy) * .1, zoom: 1, flip: 0, pitch: 0, bend: 0, walk: 0, H: 12, hop: 0 }), 19, pet.g ? 44 : 40, .84, { noShadow: true }); b.outline(PAL.line); } const c = $('bust').getContext('2d'); c.clearRect(0, 0, 46, 44); put(c, b);
+    const b = new Buf(46, 44); if (egg) LIFE.mama(b, .8, 24, 42, { big: LIFE.big(st.egg), a: E.a, m: st.egg.m, hot: E.hot, t: E.t, out: E.out, pose: { h: 1.22 } }); else if (!pet.away) { wear(st.morph, pet.g); GR.bust(b, Object.assign({}, pet.P, { h: 1.42, hv: 0, hy: clamp(pet.P.hy, -.4, .4), zoom: 1, flip: 0, pitch: 0, bend: 0, walk: 0, H: 13, sprawl: 0, tilt: .2, up: 1 }), 23, pet.g ? 28 : 24, .84); } const c = $('bust').getContext('2d'); c.clearRect(0, 0, 46, 44); put(c, b);
   }
   const still9 = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const words9 = () => document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
@@ -303,8 +303,10 @@
     if (Math.abs(p.x - LAMP.x) < 28 && Math.abs(p.y - LAMP.y + 8) < 26) { world.lamp = !world.lamp; st.lamp = world.lamp; sfx('tock'); return say(world.lamp ? '開了燈' : '關了燈'); }
     const b = pet.ball; if (Math.hypot(p.x - b.x, p.y - groundLine(b.z) + 9) < 15) { b.v = (p.x < b.x ? 1 : -1) * 110; b.vy = 70; sfx('tock'); if (!pet.asleep && !['hunt', 'shed'].includes(pet.act) && Math.random() < .5 + st.pers.play * .5) pet.run('ballPlay', pet.ballPlay(2)); return; }
     if (Math.hypot(p.x - SPOT.rock.x, p.y - groundLine(14) + WHEEL.up) < WHEEL.r && !onPet(p)) { world.whV += (p.x < SPOT.rock.x ? -1 : 1) * 9; sfx('tock'); if (!pet.asleep && !pet.inCave && !['hunt', 'shed', 'bask'].includes(pet.act) && Math.random() < .35 + st.pers.play * .4) pet.run('bask', pet.bask()); return; }
-    if ([20, 306, 462].some(x => Math.abs(p.x - x) < 18) && p.y > 60 + DY && p.y < 142 + DY) { world.leafHit = 1; sfx('sand'); if (Math.random() < .3 && !pet.bugs.length) { pet.addBug('moth', p.x, true); say('葉子裡飄出一顆蒲公英'); } return; }
-    if (Math.abs(p.x - SPOT.dish.x) < 27 && Math.abs(p.y - groundLine(40)) < 12) { world.dish = 1; sfx('drop'); return; }
+    if ([20, 306, 462].some(x => Math.abs(p.x - x) < 18) && p.y > 60 + DY && p.y < 142 + DY) { world.leafHit = 1; sfx('sand'); if (Math.random() < .3 && !pet.bugs.length) { pet.addBug('moth', p.x, true); say('草堆裡飄出一顆蒲公英'); } return; }
+    if (Math.abs(p.x - SPOT.bottle.x) < 14 && p.y > HZ - 66 && p.y < HZ + 2 && !onPet(p)) { world.dish = 1.2; sfx('drop'); if (!pet.asleep && !pet.inCave && !['hunt', 'shed', 'drink'].includes(pet.act) && Math.random() < .4) pet.run('drink', pet.drink()); return; }
+    if (Math.abs(p.x - SPOT.dish.x) < 27 && Math.abs(p.y - groundLine(40)) < 12) { sfx('tock'); for (let i = 0; i < 4; i++) world.puff('flake', p.x, groundLine(34), { vx: rnd(-26, 26), vy: rnd(-46, -24), g: 130, life: .6 }); return; }
+    if (Math.abs(p.x - SPOT.bath.x) < 32 && Math.abs(p.y - groundLine(SPOT.bath.z)) < 11 && !onPet(p)) { sfx('sand'); if (!pet.asleep && !pet.inCave && !['hunt', 'shed', 'bathe'].includes(pet.act) && Math.random() < .6) pet.run('bathe', pet.bathe()); return; }
     if (pet.asleep || pet.inCave || ['hunt', 'shed', 'startle'].includes(pet.act)) { sfx('tock'); return; } sfx('tock'); world.puff('dust', p.x, Math.max(p.y, HZ + 8), { life: .5, vy: -8 }); pet.run('noticeTap', pet.noticeTap(p.x, p.y));
   }
   /* 一隻手指按住左右拖＝移動鏡頭。放手十秒後，再跟回牠身上 */
@@ -317,7 +319,7 @@
   function setDensity(n) { st.density = n; low = null; document.querySelectorAll('[data-px]').forEach(b => b.setAttribute('aria-pressed', b.dataset.px == n)); tick = 1; }
   function drawPet(p, b, k, cx) {
     wear(p.s?.morph, p.g); const P = p.P, cut = game ? null : Sprites.mouth(k, p.x, p.z, cx), y = groundLine(p.z) - heightAt(p.x, p.z) - p.hop + (P.zoom - 1) * 9, S = GR.draw(b, P, (p.x - cx) * k, y * k, k, { lift: p.hop, cut }), Z = P.zoom * (1 - .3 * (P.young || 0)), at = v => [p.x + v[0] * Z, y - v[1] * Z];
-    const [hx, hy] = at(S.top); p.head = { x: hx, y: hy }; p.hit = [[...at(S.head), 22 * Z], [...at([S[8].x, S[8].y]), 17 * Z], [...at([S[34].x, S[34].y]), 13 * Z]];
+    const [hx, hy] = at(S.top); p.head = { x: hx, y: hy }; p.hit = [[...at(S.head), 22 * Z], [...at([S.body.x, S.body.y]), 21 * Z], [...at([S.rump.x, S.rump.y]), 17 * Z]];
   }
   function drawBubble(p, b, k, cx) {
     if (!p.bub || p.mur) return; const q = Math.min(1, (p.bub.m - p.bub.t) * 6, p.bub.t * 6), x = clamp(p.head.x - cx + (p.head.x - cx > VW - 60 ? -20 : 20), 20, VW - 20), y = Math.max(16, p.head.y - 16), W = hex('#fff8ea'), i = p.bub.i;
@@ -365,11 +367,11 @@
   }
 
   /* ---------- 主迴圈 ---------- */
-  let last = performance.now(), saveT = 0, envT = 0, tripT = .5;
+  let last = performance.now(), cost = 0, saveT = 0, envT = 0, tripT = .5;
   function frame(t) {
     requestAnimationFrame(frame); let dt = Math.min(.25, (t - last) / 1000); last = t; if (document.hidden) return; if (speed !== 1) dt *= speed;
     for (let r = dt; r > 0; r -= .034) logic(Math.min(.034, r));
-    tick += dt; if (tick > 1 / FPS[st.density] - .004) { tick = 0; if (!design && !over()) paintScreen(); }
+    tick += dt; if (tick > Math.max(1 / FPS[st.density], cost * 1.8) - .004) { tick = 0; if (!design && !over()) { const t0 = performance.now(); paintScreen(); cost += (Math.min(.12, (performance.now() - t0) / 1000) - cost) * .12; } }   // 手機畫得慢就少畫幾格，不要卡手
     if (design) previews(dt); else if (over()) CU.step(dt, mode);
     if (!mur.hidden) { if ((M9.t -= dt) < 0 || mode !== 'watch' || pet.away || pet.hid || design) hush(); else place(); }
     hud(dt); if (!$('ask').hidden && ((askT -= dt) < 0 || pet.away || game)) { const q = ask9; clearAsk(); hush(); if (q && !pet.away && !game) emote('sad'); }
@@ -422,12 +424,12 @@
     ['抖屁股蓄力', p => p.wiggle()], ['撲擊', function* (p) { p.focus = true; p.T.H = 8.5; p.T.hp = -.15; p.T.wag = .4; p.T.wagF = 5; p.T.tailLift = .4; yield* p.wait(1.1); p.T.jaw = 1; p.T.wag = 0; p.hopUp(50); yield* p.wait(.2); yield* p.chew(4); p.T.joy = 1; p.T.lid = 1; yield* p.wait(.6); }], ['摸摸', function* (p) { p.T.h = .8; for (let t = 0; t < 3; t += p.dt) { p.T.lid = p.T.joy = p.T.blush = 1; p.T.hr = Math.sin(t * 3.2) * .3; p.T.wag = .3; p.T.hp = .26; yield; } yield* p.wait(.8); }], ['歪頭', p => p.stare()],
     ['伸懶腰', p => p.yawn()], ['打噴嚏', p => p.sneeze()], ['追尾巴', p => p.chase()], ['趴玻璃', function* (p) { yield* p.face(Math.PI / 2); yield* p.stand(2.5); }],
     ['揮手', p => p.trick('wave')], ['轉圈圈', p => p.trick('spin')], ['搖擺舞', p => p.trick('dance')], ['翻肚肚', function* (p) { yield* p.face(.3); yield* p.flopRaw(3); }],
-    ['換毛', p => p.shed()], ['睡覺', function* (p) { p.asleep = true; p.lidLock = true; Object.assign(p.T, { h: .55, bend: 2.25, tailCurl: 2.1, H: 9.5, hy: .5, hv: .1, hp: -.2, lid: 1, tilt: .6 }); yield* p.wait(7); yield* p.wake(); }], ['跑滾輪', function* (p) { p.lidLock = true; Object.assign(p.T, { sprawl: 1, H: 9.5, hp: -.08 }); yield* p.wait(6, (q, t) => { p.T.lid = Math.sin(t * .9) > .2 ? 1 : .6; }); }], ['驚嚇', function* (p) { yield* p.wait(1); p.T.H = 7.5; p.hopUp(55); p.T.pupil = .2; yield* p.wait(1.4); p.T.H = 13; yield* p.look(1); }]
+    ['換毛', p => p.shed()], ['睡覺', function* (p) { p.asleep = true; p.lidLock = true; Object.assign(p.T, { h: .55, bend: 2.25, tailCurl: 2.1, H: 9.5, hy: .5, hv: .1, hp: -.2, lid: 1, tilt: .6 }); yield* p.wait(7); yield* p.wake(); }], ['跑滾輪', function* (p) { p.lidLock = true; Object.assign(p.T, { sprawl: 1, H: 9.5, hp: -.08 }); yield* p.wait(6, (q, t) => { p.T.lid = Math.sin(t * .9) > .2 ? 1 : .6; }); }], ['驚嚇', function* (p) { yield* p.wait(1); p.T.H = 7.5; p.hopUp(55); p.bubble('bang', 1); yield* p.wait(1.4); p.T.H = 13; yield* p.look(1); }]
   ];
   $('gal').innerHTML = GAL.map((g, i) => `<li><canvas id="g${i}" aria-hidden="true"></canvas><span></span></li>`).join('');
   function fillDesign() {
     GAL.forEach(([n], i) => { $('g' + i).nextSibling.textContent = t(n); });
-    $('pitch').innerHTML = ['融入手機，不是另一部機器|沒有外殼、沒有邊框。倉鼠窩一直延伸到螢幕頂端，文字用手機自己的字型，三顆鍵浮在一條膠囊上，形狀來自主畫面的時鐘和搜尋列。', '留白就是牆|花形窗、素牆、軟軟的木屑。名字和一句近況寫在牆上，其他都收起來。', '身體就是狀態列|倉鼠把食物藏在臉頰。吃得飽臉頰就鼓，餓久了就扁。瞇起眼睛是舒服。', '換毛就是升級|經驗滿了，毛會先變得鬆鬆的。牠找個時間抖掉舊毛，長大一點，也多學得會一招。', '陪伴，不是照顧清單|牠不會死，也不會催你。餓了會來看你，累了自己去睡。你離開的時間，牠會寫進日記。', '木屑記得牠走過的路|牠走到哪裡，腳印就留到哪裡。每天還會有一件小東西出現在木屑上。'].map(x => x.split('|')).map(([a, b]) => `<div><h3>${t(a)}</h3><p>${t(b)}</p></div>`).join('');
+    $('pitch').innerHTML = ['融入手機，不是另一部機器|沒有外殼、沒有邊框。倉鼠窩一直延伸到螢幕頂端，文字用手機自己的字型，三顆鍵浮在一條膠囊上，形狀來自主畫面的時鐘和搜尋列。', '留白就是牆|木框玻璃缸、厚厚的木屑，隔著玻璃看得到花形窗。名字和一句近況寫在牆上，其他都收起來。', '身體就是狀態列|倉鼠把食物藏在臉頰。吃得飽臉頰就鼓，餓久了就扁。瞇起眼睛是舒服。', '換毛就是升級|經驗滿了，毛會先變得鬆鬆的。牠找個時間抖掉舊毛，長大一點，也多學得會一招。', '陪伴，不是照顧清單|牠不會死，也不會催你。餓了會來看你，累了自己去睡。你離開的時間，牠會寫進日記。', '木屑記得牠走過的路|牠走到哪裡，腳印就留到哪裡。每天還會有一件小東西出現在木屑上。'].map(x => x.split('|')).map(([a, b]) => `<div><h3>${t(a)}</h3><p>${t(b)}</p></div>`).join('');
     $('keys').innerHTML = [['看著牠', '選單', '摸摸，可按住', '呼喚'], ['選單', '下一個', '決定', '返回'], ['日誌', '上一頁', '下一頁', '返回'], ['三方接爆米花', '左邊', '前面', '右邊'], ['躲貓貓', '左盆', '中盆', '右盆'], ['訓練', '左搖', '跳跳', '右搖']].map(([h, ...r]) => `<tr><th>${t(h)}</th>${r.map(x => `<td>${t(x)}</td>`).join('')}</tr>`).join('');
     $('bond').innerHTML = BOND.map(([n, a], i) => `<li><b>${n}</b><div><h3>${t(a)}</h3><p>${t(['突然摸牠會嚇得跑開。呼喚時可能只抬頭看看。', '視線開始跟著你的手指。敲敲地面，牠會走過來聞。', '被摸時閉上眼睛。會趴在玻璃上看你，打開時來打招呼。', '常常自己跑到螢幕前。會把找到的寶物推給你。', '翻出肚子，貼著玻璃睡在你旁邊，臉頰總是紅紅的。'][i])}</p></div></li>`).join('');
   }

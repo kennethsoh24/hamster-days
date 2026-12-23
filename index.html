@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Hamster Days</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#a66b5b">
+<meta name="theme-color" content="#a98553">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -52,7 +52,7 @@
   <div class="bar0"><h2 data-t>設定</h2><button id="setx" class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <h3 data-t>語言</h3><div class="seg s3"><button data-lang="zh">繁體中文</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div>
   <h3 data-t>介面</h3><div class="seg s2" id="skins"><button data-skin="" data-t>原本</button><button data-skin="card" data-t>木牌</button><button data-skin="note" data-t>手帳</button><button data-skin="talk" data-t>對話框</button></div>
-  <h3 data-t>像素密度</h3><div class="seg s5"><button data-px="32">32</button><button data-px="48">48</button><button data-px="64">64</button><button data-px="96">96</button><button data-px="128">128</button></div>
+  <h3 data-t>像素密度</h3><div class="seg s5"><button data-px="64">64</button><button data-px="96">96</button><button data-px="128">128</button><button data-px="160">160</button><button data-px="192">192</button></div>
   <div id="pins" hidden><h3 data-t>放上主畫面</h3><div class="seg s2"><button data-pin="today" data-t>今天 4×2</button><button data-pin="clock" data-t>圓窗鐘 2×2</button><button data-pin="weather" data-t>天氣 2×1</button><button data-pin="hearts" data-t>親密度 2×1</button><button data-pin="room" data-t>倉鼠窩 2×2</button><button data-pin="hall" data-t>倉鼠窩 3×2</button><button data-pin="pill" data-t>現在 2×1</button><button data-pin="cam" data-t>寵物 cam 2×2</button><button data-pin="stroll" data-t>散步 4×2</button><button data-pin="card" data-t>花形小卡 2×2</button><button data-pin="word" data-t>大字 4×2</button><button data-pin="tile" data-t>大字 2×2</button><button data-pin="bigtime" data-t>大字時鐘 2×2</button><button data-pin="bigdate" data-t>大字日期 2×2</button><button data-pin="bigsky" data-t>大字天氣 2×2</button><button data-pin="bigdays" data-t>大字天數 2×2</button></div><button id="look9" class="line" hidden><span data-t>改大字的樣子</span><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>
   <div id="mind" hidden><h3 data-t>小腦袋</h3><p id="mindp" role="status"></p><p id="mindb" hidden><i></i></p><div class="seg s2"><button id="mget" data-t>用瀏覽器下載</button><button id="mpick" data-t>選下載好的檔案</button><button id="magain" data-t>再試一次</button><button id="mdrop" data-t>拿出來</button></div></div>
   <div id="sky" hidden><h3 data-t>天氣</h3><button id="w_on" class="line sw" role="switch"><span><b data-t>外面真的天氣</b><small data-t>窗外跟著下雨、下雪。每小時上網看一次，只送出城市的位置</small></span><i></i></button><div class="line"><label for="w_q"><span data-t>城市</span></label><input id="w_q" maxlength="40" autocomplete="off" enterkeyhint="search"></div><div class="opts" id="w_l"></div><p id="w_p"></p><small id="w_by">Open-Meteo.com · CC BY 4.0</small></div>
@@ -68,8 +68,8 @@
 <article id="design" hidden>
   <div class="bar0 top"><a href="#" class="round" id="dback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></a><h2 data-t>設計</h2></div>
   <section><h2 data-t>設計提案</h2><div class="cols" id="pitch"></div></section>
-  <section><h2 data-t>同一隻倉鼠，五種像素</h2><p data-t>五格共用同一副骨架，動作完全同步。每種密度各自重畫：低密度放大眼睛、合併斑點，高密度才長出腳趾和鼻孔。點一格就套用。</p>
-    <div class="five"><button data-px="32"><canvas id="p32"></canvas><b>32</b><span data-t>經典復古</span></button><button data-px="48"><canvas id="p48"></canvas><b>48</b><span data-t>低解析</span></button><button data-px="64"><canvas id="p64"></canvas><b>64</b><span data-t>平衡</span></button><button data-px="96"><canvas id="p96"></canvas><b>96</b><span data-t>細緻</span></button><button data-px="128"><canvas id="p128"></canvas><b>128</b><span data-t>高清像素</span></button></div></section>
+  <section><h2 data-t>同一隻倉鼠，五種像素</h2><p data-t>同一副骨架，動作完全同步。格子越細，和紙的毛尖、鬍鬚和淡墨陰影越清楚；手機比較舊、覺得慢的話，選粗一點。點一格就套用。</p>
+    <div class="five"><button data-px="64"><canvas id="p64"></canvas><b>64</b><span data-t>經典復古</span></button><button data-px="96"><canvas id="p96"></canvas><b>96</b><span data-t>低解析</span></button><button data-px="128"><canvas id="p128"></canvas><b>128</b><span data-t>平衡</span></button><button data-px="160"><canvas id="p160"></canvas><b>160</b><span data-t>細緻</span></button><button data-px="192"><canvas id="p192"></canvas><b>192</b><span data-t>高清像素</span></button></div></section>
   <section class="yel"><h2 data-t>動畫圖鑑</h2><p data-t>呼吸、眨眼、視線和動作分層疊加，所以同一個動作每次都有一點不同。</p><ul id="gal"></ul></section>
   <section><h2 data-t>三顆鍵，一條規則</h2><p data-t>鍵上的字永遠寫著現在按下去會怎樣。左邊往下看，中間動手，右邊回來。</p>
     <table><thead><tr><th data-t>情境</th><th data-t>左</th><th data-t>中</th><th data-t>右</th></tr></thead><tbody id="keys"></tbody></table></section>

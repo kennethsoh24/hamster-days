@@ -1,6 +1,6 @@
-/* hamster.js — 倉鼠的骨架與像素渲染器。
-   一副 3D 骨架（球鏈）→ 投影 → 依目前像素密度逐格上色。
-   圓身體、大頭、短尾巴；頰囊會跟著吃飽的程度鼓起來。五種密度共用同一副骨架，所以比例和毛色永遠一致。 */
+/* hamster.js — 和紙日本畫倉鼠。
+   身體是一團軟軟的 3D 形狀（距離場，接縫會自己融在一起），每一幀照目前的像素密度逐格畫：淡墨陰影、細毛、和紙紋。
+   坐著和趴著是同一副身體的兩端（up：1 坐、0 趴），中間可以滑順地過渡。 */
 'use strict';
 const SKIN = {
   gold:  ramp('#a05a2a #cc8240 #ecab5c #fac884 #ffe4b4'),
@@ -10,8 +10,7 @@ const SKIN = {
   mouth: ramp('#7c2436 #9c3345 #c14e5b #d96b71 #e98a8a'),
   tongue:ramp('#b8475c #d9637a #f08496 #ffa3ae #ffc4c8'),
   paw:   ramp('#b0646a #d4868a #f0a8a6 #ffc6c0 #ffe0da'),
-  pale:  ramp('#a39a96 #c4bab2 #ddd5cb #efe9e0 #fffdf8'),
-  line: hex('#2b131c')
+  line: hex('#6b4436')      // 線條全部統一啡色
 };
 /* 毛色：八種。g 主色、o 背色、c 肚子、s 斑、i 眼睛、p 毛色的排法、w 抽到的機率 */
 const MORPHS = {
@@ -22,37 +21,15 @@ const MORPHS = {
   stripe: { n: '三線', d: '背上一條深色的路', w: 13, p: 'stripe', g: '#6a5a52 #8c7a6e #ae9c8c #ccbcaa #e6dac8', o: '#5c4e48 #7c6c62 #9e8c7e #beae9c #dccebc', c: '#aa9a92 #cfc2b8 #ece2d8 #faf4ec #ffffff', s: '#221a1c #30262a #44383a #5c4e4c #766660' },
   albino: { n: '乳牛', d: '白底黑塊，不會產奶', w: 13, p: 'cow', g: '#aca2a4 #d2c8c6 #f0e8e2 #fdf8f2 #ffffff', o: '#aca2a4 #d2c8c6 #f0e8e2 #fdf8f2 #ffffff', c: '#b0a6a6 #d6ccca #f2ece6 #fefaf6 #ffffff', s: '#1c181e #2a252c #3e3840 #565058 #726c72' },
   blizzard: { n: '銀狐', d: '整隻銀灰，像剛撣好的棉花', w: 10, p: 'none', g: '#767a8a #9a9eac #bcc0ca #d8dbe2 #f0f2f5', o: '#6a6e80 #8e92a2 #b0b4c0 #ced2da #e8eaef', c: '#9094a2 #b4b8c2 #d4d7de #ebedf1 #ffffff', s: '#5a5e70 #767a8a #9498a6 #b2b6c0 #ced1d8' },
-  night: { n: '黑熊', d: '一身黑，胸口留一塊白', w: 8, p: 'chin', g: '#201c26 #322c3a #4a4352 #665e6e #887e8e', o: '#1a1720 #2a2532 #403948 #5a5262 #7a7080', c: '#a49ca4 #c8c0c4 #e8e2e2 #f8f4f0 #ffffff', s: '#131017 #1c1822 #27222e #342e3c #443d4e', l: '#0f0c13' },
+  night: { n: '黑熊', d: '一身黑，胸口留一塊白', w: 8, p: 'chin', g: '#201c26 #322c3a #4a4352 #665e6e #887e8e', o: '#1a1720 #2a2532 #403948 #5a5262 #7a7080', c: '#a49ca4 #c8c0c4 #e8e2e2 #f8f4f0 #ffffff', s: '#131017 #1c1822 #27222e #342e3c #443d4e' },
   galaxy: { n: '星空', d: '傳說中的毛色，身上有會亮的星星', w: 4, p: 'star', g: '#1e2052 #2f3a80 #4658a8 #6480cc #96b4ec', o: '#1a1844 #2c2a70 #443c98 #6654bc #9480dc', c: '#3c3a78 #5a5ea4 #8290cc #b0c0e8 #dce8fc', s: '#14123a #1e1c52 #2c286c #3c3688 #5048a4', i: '#1c4a8a #44a0d8 #c0f0ff' }
 };
-const DYE0 = { gold: SKIN.gold, orange: SKIN.orange, cream: SKIN.cream, spot: SKIN.spot, line: SKIN.line, iris: ramp('#3a1a16 #5a2e24 #8a5240') }; let worn = null;
+const DYE0 = { gold: SKIN.gold, orange: SKIN.orange, cream: SKIN.cream, spot: SKIN.spot, iris: ramp('#3a1a16 #5a2e24 #8a5240') }; let worn = null;
 /* 衣服：garb.js 填進來。畫的時候接在骨架上，所以轉頭、翻身、從上面看都會跟著動；顏色和皮膚無關，小工具可以把衣服單獨疊上去 */
-const GARB = {}, CLOTH_LINE = hex('#6b4436'); let garb = null;
+const GARB = {}, CLOTH_LINE = SKIN.line; let garb = null;
 /* 換上某個品系的顏色。每次畫之前呼叫，相同就什麼都不做 */
-function wear(m, g) { garb = GARB[g] || null; if (worn === (m = MORPHS[m] ? m : '')) return; worn = m; const q = MORPHS[m], r = (k, v) => v ? ramp(v) : DYE0[k]; SKIN.gold = r('gold', q.g); SKIN.orange = r('orange', q.o); SKIN.cream = r('cream', q.c); SKIN.spot = r('spot', q.s); SKIN.iris = r('iris', q.i); SKIN.line = q.l ? hex(q.l) : DYE0.line; SKIN.pat = q.p; }
+function wear(m, g) { garb = GARB[g] || null; if (worn === (m = MORPHS[m] ? m : '')) return; worn = m; const q = MORPHS[m], r = (k, v) => v ? ramp(v) : DYE0[k]; SKIN.gold = r('gold', q.g); SKIN.orange = r('orange', q.o); SKIN.cream = r('cream', q.c); SKIN.spot = r('spot', q.s); SKIN.iris = r('iris', q.i); SKIN.pat = q.p; }
 wear('');
-/* 斑點：s = 沿身體的位置（0 髖部 → 50 頸部），a = 繞身體的角度，r = 半徑；依大小排序，低密度只取最大的幾顆 */
-const BODY_SPOTS = (() => {
-  const o = [];
-  for (let i = 0; i < 240 && o.length < 34; i++) {
-    const s = 1 + hash(i, 7) * 47, a = (hash(i, 19) * 2 - 1) * 1.75, r = 1.5 + hash(i, 31) * 1.7;
-    if (o.every(p => Math.hypot(p.s - s, (p.a - a) * 12) > p.r + r + 1.5)) o.push({ s, a, r });
-  }
-  return o.sort((p, q) => q.r - p.r);
-})();
-const BIG_SPOTS = [[7, .62], [19, .8], [31, .55], [42, .9], [13, -.55], [26, -.7], [38, -.5], [24, 1.45], [10, 1.4], [24, .05]].map(([s, a]) => ({ s, a, r: 3 }));
-const MID_SPOTS = BODY_SPOTS.reduce((o, p) => (o.length < 15 && o.every(q => Math.hypot(p.s - q.s, (p.a - q.a) * 12) > 8.4) && o.push(p), o), []);
-/* 造型：頭身比例、耳朵、眼睛、毛長。換一款，所有動作都會跟著變 */
-const STYLES = {
-  round: { n: '圓圓', hs: 1.36, rb: 1, len: .58, ear: 1, eye: 1 },
-  mochi: { n: '湯丸', hs: 1.5, rb: 1.1, len: .4, ear: .66, eye: .62, eyeY: -1.4, eyeOut: 1.6, flat: 1, line: '#6b4436', blush: .75, nowh: 1, leg: .86 },
-  fluff: { n: '蓬蓬', hs: 1.3, rb: 1.02, len: .6, ear: .84, eye: .88, tuft: 1 },
-  wild: { n: '真鼠', hs: 1.1, rb: .92, len: .68, ear: 1, eye: .8, snout: 2.4, slim: 1, line: '#3a2c30' },
-  chibi: { n: '大眼', hs: 1.72, rb: .82, len: .42, ear: 1.16, eye: 1.3, blush: .45, sparkle: 1 }
-};
-let STY = STYLES.mochi; const setStyle = k => { STY = STYLES[k] || STYLES.round; };
-const HEAD_SPOTS = [[-6, 0, 2.1], [-2, 6, 1.9], [-2, -6, 1.9], [4, 1.8, 1.7], [-9, 7, 2], [-9, -7, 2], [11, 3, 1.3], [11, -3, 1.3], [-6, 12, 1.7], [-6, -12, 1.7], [-11, 0, 1.6]];
-
 function newPose() {
   return {
     h: .35, x: 0, y: 0,        // h 朝向：0 右、π/2 面向玩家、π 左
@@ -60,225 +37,218 @@ function newPose() {
     H: 13, pitch: 0, hv: .35, hy: 0, hp: .08, hr: 0,
     jaw: 0, lid: 0, joy: 0, pupil: .6, gx: 0, gy: 0, tongue: 0, tm: 0,
     sprawl: 0, paw: 0, paws: 0, blush: 0, tilt: .36, zoom: 1, pale: 0, walk: 0, fat: 1, flip: 0,
-    phase: 0, t: 0, hold: 0, mama: 0, young: 0   // mama = 肚子裡有寶寶； hold = 兩手捧著東西吃；young 1 = 剛睡醒的寶寶：小小隻、頭更大、毛色還淡淡的
+    phase: 0, t: 0, hold: 0, gasp: 0, mama: 0, young: 0,  // gasp = 嚇到瞪大眼； mama = 肚子裡有寶寶； hold = 兩手捧著東西吃；young 1 = 剛睡醒的寶寶：小小隻、頭更大、毛色還淡淡的
+    up: null, food: 'seed'                       // up = 坐起來多少（null：看姿勢決定）；food = 手上捧著什麼
   };
 }
+/* 這個姿勢應該坐著還是趴著 */
+const sitUp = P => P.flip > .4 ? 1 : P.walk > .3 || P.sprawl > .4 || P.H < 10.6 || Math.abs(P.bend) > .6 && P.lid > .5 ? 0 : P.hold > .4 || P.paws > .3 || P.tongue * (1 - P.tm) > .4 ? 1 : Math.sin(P.h) > .3 ? 1 : 0;
 
-const LINE0 = SKIN.line;
 const GR = (() => {
-  let zb = new Float32Array(1), id = new Uint16Array(1), nxb = new Float32Array(1), nyb = new Float32Array(1), size = 0;
-  const S = [], spine = [];     // 本幀所有球；脊椎每一節的位置，給圍巾和蝴蝶結用
-  let n = 0, ca = 1, sa = 0;
-  const view = (x, y, z) => [x, y * ca - z * sa, z * ca + y * sa];
-  function put(p, r, part, fr, s, lp) {
-    const o = S[n] || (S[n] = {}); n++;
-    o.x = p[0]; o.y = p[1]; o.z = p[2]; o.r = r; o.part = part; o.f = fr; o.s = s; o.lp = lp;
+  const SC = 1.55;                                                        // 一個身體單位 = 幾個世界單位
+  const sin = Math.sin, cos = Math.cos, abs = Math.abs, sqrt = Math.sqrt, max = Math.max, min = Math.min, hyp = Math.hypot;
+  const F3 = c => [c & 255, c >> 8 & 255, c >> 16 & 255], R3 = s => ramp(s).map(F3), mx = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const LINE = F3(SKIN.line), WASHI = F3(hex('#c4a878')), INKY = F3(hex('#8f857c')), WH = [255, 255, 255], EYE = F3(hex('#1d1416')), NOSE = F3(hex('#ee9a92')), BLUSH = F3(hex('#ff9d95'));
+  const SNOW = R3('#e0c4bb #f2dfd7 #fdf3ec #ffffff'), PINK = R3('#e2918c #f3aea6 #ffc6bd #ffdcd4'), PALE = R3('#b9aca2 #d8cbbd #efe5d8 #fffaf0');
+  const C = { seed: R3('#46302a #59403a #6d5148 #87675b'), seedw: R3('#d9c8b8 #ece0d2 #fbf5ea #ffffff'), carrot: R3('#b8542a #dc7434 #f29a4e #ffbe7c'), leaf: R3('#4f8a4a #6aa85c #86c274 #aad998'), corn: R3('#d9b478 #f0d8a4 #fff4d8 #ffffff') };
+  /* 毛色 → 四階：暗、中、亮、最亮 */
+  const inks = {}; const ink = () => inks[worn] || (inks[worn] = (() => { const q = MORPHS[worn], f = r => { const c = r.map(F3); return [c[1], mx(c[1], c[2], .75), mx(c[2], c[3], .45), mx(c[3], c[4], .25)]; }; if (!worn) return { g: SNOW, o: SNOW, c: SNOW, s: SNOW, i: EYE, dark: 0 }; const g = f(SKIN.gold), L = g[2][0] * .3 + g[2][1] * .59 + g[2][2] * .11; return { g, o: f(SKIN.orange), c: SNOW, s: f(SKIN.spot), i: q.p === 'star' ? [26, 34, 84] : EYE, i2: q.p === 'star' ? F3(SKIN.iris[1]) : 0, dark: L < 120 ? 1 : 0 }; })());
+
+  /* ---- 矩陣 ---- */
+  const mul = (a, b) => [0, 1, 2].map(i => [0, 1, 2].map(j => a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j]));
+  const ap = (m, v) => [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2], m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]];
+  const inv = (m, v) => [m[0][0] * v[0] + m[1][0] * v[1] + m[2][0] * v[2], m[0][1] * v[0] + m[1][1] * v[1] + m[2][1] * v[2], m[0][2] * v[0] + m[1][2] * v[1] + m[2][2] * v[2]];
+  const RX = a => [[1, 0, 0], [0, cos(a), -sin(a)], [0, sin(a), cos(a)]], RY = a => [[cos(a), 0, sin(a)], [0, 1, 0], [-sin(a), 0, cos(a)]], RZ = a => [[cos(a), -sin(a), 0], [sin(a), cos(a), 0], [0, 0, 1]];
+
+  /* ---- 形狀：橢圓球 0、膠囊 1。攤平成數字陣列，跑起來才快 ---- */
+  const MAX = 48; let prims = [], wi = 0, nA = 0; const F = new Float64Array(24 * MAX), A = new Int32Array(MAX), balls = [];
+  function flat() {
+    for (let i = 0; i < prims.length; i++) { const o = prims[i], q = i * 24;
+      if (o.t) { o.br = sqrt(o.bb) / 2 + max(o.r[0], o.r[1]); o.bx = o.c[0] + o.b[0] / 2; o.by = o.c[1] + o.b[1] / 2; o.bz = o.c[2] + o.b[2] / 2; } else { [o.bx, o.by, o.bz] = o.c; o.br = max(o.r[0], o.r[1], o.r[2]); } o.br += o.k * .5 + .6;
+      F[q] = o.t; F[q + 1] = o.c[0]; F[q + 2] = o.c[1]; F[q + 3] = o.c[2]; F[q + 16] = o.k; F[q + 17] = o.bx; F[q + 18] = o.by; F[q + 19] = o.bz; F[q + 20] = o.br * o.br;
+      if (o.t) { F[q + 4] = o.b[0]; F[q + 5] = o.b[1]; F[q + 6] = o.b[2]; F[q + 7] = 1 / o.bb; F[q + 13] = o.r[0]; F[q + 14] = o.r[1] - o.r[0]; } else { for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) F[q + 4 + a * 3 + b] = o.m[b][a]; F[q + 13 + a] = 1 / o.r[a]; } } }
   }
-  const radB = d => STY.rb * (d < 18 ? lerp(14.5, 18.4, smooth(d / 18)) : d < 36 ? lerp(18.4, 17, smooth((d - 18) / 18)) : lerp(17, 14.6, (d - 36) / 14));
-  /* 頭的比例；頰囊：吃得越飽越鼓 */
-  const HSof = P => STY.hs * (1 + .16 * (P.young || 0)), pouch = P => clamp((P.fat - .8) / .38, 0, 1.25);
-  function build(P, lod) {
-    n = 0; ca = Math.cos(P.tilt); sa = Math.sin(P.tilt);
-    const th = P.h, breath = Math.sin(P.t * 2.6) * .5, H0 = 16.6 + (P.H - 13) * .62, waddle = P.walk * .1 * Math.sin(P.phase * TAU);
-    const frame = (psi, e) => {
-      const c = Math.cos(psi), s = Math.sin(psi), ce = Math.cos(e), se = Math.sin(e);
-      let R = [-s, 0, c], U = [-c * se, ce, -s * se];
-      const f0 = P.flip + waddle; if (f0) { const cf = Math.cos(f0), sf = Math.sin(f0), U2 = U.map((u, i) => u * cf + R[i] * sf); R = R.map((r, i) => r * cf - U[i] * sf); U = U2; }
-      return { T: view(c * ce, se, s * ce), U: view(...U), R: view(...R), w: [c * ce, se, s * ce], wr: R, wu: U };
-    };
-    // 身體：一顆圓圓的飯糰，從屁股往前到脖子
-    const fw = [Math.cos(th), 0, Math.sin(th)], rt = [-Math.sin(th), 0, Math.cos(th)], bob = Math.abs(Math.sin(P.phase * TAU)) * 1.3 * P.walk;
-    const hL = 15 * (STY.len / .58) ** .7, hip = [-hL * fw[0], H0 * (STY.rb < 1 ? lerp(1, STY.rb, .8) : 1) + bob, -hL * fw[2]];
-    let p = hip.slice(), chest, shoulderF, neck, neckPsi; const hipF = frame(th - P.bend * .4, P.pitch * .9), st = 2.5; spine.length = 0;
-    for (let d = 0; d <= 50; d += st) {
-      const psi = th + P.bend * ((d - 20) / 40), f = frame(psi, P.pitch + (d > 30 ? .12 : .02)), r = radB(d) * (1 + .03 * P.sprawl) + (d > 8 && d < 38 ? breath * .8 : 0) + (P.mama ? P.mama * 9.5 * Math.exp(-(((d - 19) / 13) ** 2)) : 0);
-      if (!P.flip) p[1] = Math.max(p[1], r - 2.2); put(view(...p), r, 1, f, d); if (STY.tuft && d > 2 && d % 5 === 0) for (let q = 0; q < 9; q++) { const a = q / 9 * TAU + (d / 5 % 2) * .35, o = r + .8 + Math.sin(q * 2.4 + d) * .7; for (let w = 0; w < 2; w++) put(view(...p.map((v, i) => v + (f.wu[i] * Math.cos(a) + f.wr[i] * Math.sin(a)) * (o + w * 1.5) - f.w[i] * (2 + w * 2.6))), 3 - w * 1.2, 1, f, d); } if (garb && d > 30) spine.push({ p: p.slice(), f, r, d });
-      if (d === 35) { chest = p.slice(); shoulderF = f; } neck = p.slice(); neckPsi = psi;
-      p = p.map((v, i) => v + f.w[i] * st * STY.len);
-    }
-    // 尾巴：短短一截，開心的時候會抖
-    for (let i = 0; i < 4; i++) { const wag = P.wag * Math.sin(P.t * P.wagF * TAU * 1.4) * 1.5, psi = th - P.bend * .4 + wag, f = frame(psi, -.2 - P.tailLift), L = 13.4 + i * 1.7; put(view(...hip.map((v, j) => v - f.w[j] * L - (j === 1 ? 4 : 0))), 3.3 - i * .5, 9, f, 0); }
-    // 頭先算好：洗臉和捧東西吃的時候，手要跟著臉走
-    const psi = neckPsi + P.hy + P.hv * Math.cos(th) * 1.15, e = P.hp + P.pitch * .35;
-    const c = Math.cos(psi), s = Math.sin(psi), ce = Math.cos(e), se = Math.sin(e), cr = Math.cos(P.hr), sr = Math.sin(P.hr);
-    const F = [c * ce, se, s * ce], U0 = [-c * se, ce, -s * se], R0 = [-s, 0, c];
-    const U = U0.map((u, i) => u * cr + R0[i] * sr), R = R0.map((r, i) => r * cr - U0[i] * sr);
-    if (P.flip) for (let i = 0; i < 3; i++) { const cf = Math.cos(P.flip), sf = Math.sin(P.flip), u = U[i], r = R[i]; U[i] = u * cf + r * sf; R[i] = r * cf - u * sf; }
-    const HS = HSof(P), hc = neck.map((v, i) => v + F[i] * 9 + (i === 1 ? 7 : 0)); if (!P.flip) hc[1] = Math.max(hc[1], 13 * HS);
-    const hf = { T: view(...F), U: view(...U), R: view(...R) }, wd = (f, u, l) => hc.map((v, i) => v + (F[i] * f + U[i] * u + R[i] * l) * HS), at = (f, u, l) => view(...wd(f, u, l));
-    const H = (f, u, l, r, part = 2) => put(at(f, u, l), r * HS, part, hf, 0, [f, u, l]);
-    // 四肢：短短的，手腳是粉紅色
-    const legs = [[1, 1, 0], [1, -1, .5], [0, 1, .5], [0, -1, 0]], near = Math.cos(th) >= -.05 ? 1 : -1, wash = P.tongue * (1 - P.tm), hold = Math.max(wash, P.hold || 0);
-    for (const [fr, sd, off] of legs) {
-      const f = fr ? shoulderF : hipF, o = fr ? chest : hip, ph = (P.phase + off) % 1, A = 6 * P.walk;
-      let go, li = 0; if (ph < .62) go = A * (1 - 2 * ph / .62); else { const u = (ph - .62) / .38; go = -A + 2 * A * smooth(u); li = Math.sin(u * Math.PI) * 4 * P.walk; }
-      const hipP = o.map((v, i) => v + f.wr[i] * sd * 9 - f.wu[i] * 8), out = (fr ? 10.5 : 13.5) + P.sprawl * 7, ahead = (fr ? 7 : 3) + go + (fr ? 1 : -1) * P.sprawl * 5;
-      let foot = [o[0] + rt[0] * sd * out + fw[0] * ahead, 2.6 + li, o[2] + rt[2] * sd * out + fw[2] * ahead];
-      if (P.flip) foot = o.map((v, i) => v + f.wr[i] * sd * 12 - f.wu[i] * 17 + fw[i] * ahead);
-      const both = P.paws > .3, up = fr ? Math.max(P.paws, sd === near ? P.paw : 0) : 0, to = (q, w) => foot = foot.map((v, i) => lerp(v, q[i], smooth(w)));
-      if (up > 0) { const wv = Math.sin(P.t * 13) * (both ? 0 : 3) * up, a = both ? 17 : 15, b = both ? 14 : 27 + wv; to([chest[0] + fw[0] * a + rt[0] * sd * b, chest[1] + (both ? 0 : 10 + wv), chest[2] + fw[2] * a + rt[2] * sd * b], up); }
-      if (fr && hold > .02) { const rub = wash > .02 ? Math.sin(P.t * 19 + sd) : 0; to(wash > .02 ? wd(15.5 + rub, -3 + rub * 4.5, sd * 7.4) : wd(18, -11.4, sd * 3.6), hold); }
-      const knee = hipP.map((v, i) => (v + foot[i]) / 2 + rt[i] * sd * 1.5), part = 10 + (fr ? 0 : 2) + (sd > 0 ? 0 : 1), lf = frame(th, 0), fat = lod < 1 ? 1.2 : 1;
-      for (let i = 0; i <= 3; i++) put(view(...hipP.map((v, j) => lerp(v, knee[j], i / 3))), lerp(fr ? 5 : 7, 4.4, i / 3) * fat, part, lf, i * 2);
-      for (let i = 1; i <= 3; i++) put(view(...knee.map((v, j) => lerp(v, foot[j], i / 3))), lerp(4.4, 3.2, i / 3) * fat, part, lf, 8 + i * 2);
-      put(view(...foot), 3.3 * fat, part, lf, 30); if (!fr) put(view(...foot.map((v, i) => v + fw[i] * 3.4)), 2.9 * fat, part, lf, 30);
-      if (lod >= 1 && !(fr && hold > .5)) for (let i = 0; i < 3; i++) { const a = (i - 1) * .55 + sd * .2, ca2 = Math.cos(a), sa2 = Math.sin(a), L = fr ? 4 : 6.6, v = up > .5; put(view(...(v ? [foot[0] + rt[0] * sa2 * L, foot[1] + ca2 * L, foot[2] + rt[2] * sa2 * L] : [foot[0] + (fw[0] * ca2 + rt[0] * sa2) * L, Math.max(1.3, foot[1] - 1), foot[2] + (fw[2] * ca2 + rt[2] * sa2) * L])), 1.4, part, lf, 31); }
-    }
-    // 頭：圓頭、短鼻子、兩邊的頰囊
-    const pc = pouch(P), nib = Math.abs(Math.sin(P.t * 9)) * .35; H(-4, .5, 0, 13.6); H(1, 1, 0, 14); H(-1, -1.5, 5, 11.6); H(-1, -1.5, -5, 11.6);
-    for (const l of [-1, 1]) { H(5, -4.4 - pc * .8, l * (6.4 + pc * 2.4), 8.6 + pc * 2.4); H(2, -5 - pc, l * (6 + pc * 3), 8 + pc * 2.6); }
-    H(8, -1.4, 0, 9.4); H(12, -3.2, 0, 6.6); if (STY.snout) H(12 + STY.snout, -2.8, 0, 5.4); H(13.6, -4.4, 2.6, 4.4); H(13.6, -4.4, -2.6, 4.4); H(18.4 + (STY.snout || 0) * .5, -1.6 + nib * .5, 0, 1.9, 8); if (STY.tuft) for (const l of [-1, 1]) for (let q = 0; q < 6; q++) { const a = -.95 + q * .36; for (let w = 0; w < 2; w++) H(1 - w * 2.4, -4 + Math.sin(a) * (13 + w * 2.2) - (q < 3 ? pc : 0), l * (Math.cos(a) * (13 + w * 2.6) + 1.6 + pc * 2), 3.2 - w * 1.3); } if (STY.tuft) for (const l of [-3, 0, 3]) H(2 + Math.abs(l) * -.4, 14.6, l, 2.3);
-    const ed = P.lid > .7 && P.joy < .4 ? 1.6 : 0; for (const l of [-1, 1]) { H(-4 - ed, 12.6 - ed, l * 9.6, 5.2 * STY.ear, 4); H(-4.6 - ed, 12.6 + 2.6 * STY.ear - ed, l * (9.6 + STY.ear), 4.6 * STY.ear, 4); }
-    if (P.jaw > .06) { H(15, -8.4 - P.jaw * 1.6, 0, 1.6 + P.jaw * 3, 3); if (lod >= 1) H(18, -7.2, 0, 1.3, 7); }
-    if (P.tongue * P.tm > .04) for (let i = 0; i < 4 * P.tongue; i++) H(16.6 + i * 1.3, -8.6 - i * .9, 0, 1.9, 5);
-    if ((P.hold || 0) > .4) { H(20.6, -8.6, 0, 3.7, 6); H(20.4, -12, 0, 3, 6); }
-    const el = Math.hypot(.62, .16, .77);
-    S.eyes = [1, -1].map(sd => ({ c: at(8.4, 3.4 + (STY.eyeY || 0), (9.8 + (STY.eyeOut || 0)) * sd), n: [0, 1, 2].map(i => (F[i] * .62 + U[i] * .16 + R[i] * .77 * sd) / el), sd })).map(o => ({ ...o, nv: view(...o.n) }));
-    S.up = hf.U; S.grin = [[17.6, -4.6, 0], [17, -6.4, 0], [16.4, -7.3, 1.6], [16.4, -7.3, -1.6], [15.4, -7, 3], [15.4, -7, -3]].map(q => ({ c: at(...q) }));
-    S.wh = [1, -1].flatMap(sd => [-1, 1].map(i => ({ a: at(12.6, -3.6 + i * 1.5, 8.4 * sd), b: at(10.6, -3.4 + i * 3.4, 18 * sd), nv: view(...[0, 1, 2].map(j => F[j] * .7 + R[j] * .7 * sd)) })));
-    S.cheek = [1, -1].map(sd => ({ c: at(7, -4.6, (13.4 + pc * 3) * sd), nv: view(...[0, 1, 2].map(i => F[i] * .55 + R[i] * .83 * sd)) }));
-    if (garb) garb.on({                                                  // 衣服：part 40 起，每個數字是一種布
-      H: (f, u, l, r, m = 0) => put(at(f, u, l), r * HS, 40 + m, hf, 0, [f, u, l]), t: P.t, step: P.walk * Math.sin(P.phase * TAU * 2), lod, near: Math.sin(P.h),
-      /* 身上：d 第幾節（35 肩 → 50 頸）、a 繞身體的角度（0 背、π 肚子）、o 離皮膚多遠、v 往前多少 */
-      B: (d, a, o, r, m = 0, v = 0) => { const q = spine[Math.min(spine.length - 1, Math.round((d - 32.5) / 2.5))], c = Math.cos(a) * (q.r + o), s = Math.sin(a) * (q.r + o); put(view(...q.p.map((x, i) => x + q.f.wu[i] * c + q.f.wr[i] * s + q.f.w[i] * v)), r, 40 + m, q.f, d); }
-    });
-    S.head = at(0, 0, 0); S.top = at(0, 17, 0); S.tip = at(20, -3, 0);
-    return n;
+  function map(x, y, z) {
+    let d = 1e3, bd = 1e3;
+    for (let i = 0; i < nA; i++) {
+      const n = A[i], K = F[n + 16], px = x - F[n + 1], py = y - F[n + 2], pz = z - F[n + 3]; let q;
+      if (F[n]) { const a = F[n + 4], b = F[n + 5], c = F[n + 6]; let h = (px * a + py * b + pz * c) * F[n + 7]; h = h < 0 ? 0 : h > 1 ? 1 : h; const e = px - a * h, f = py - b * h, g = pz - c * h; q = sqrt(e * e + f * f + g * g) - F[n + 13] - F[n + 14] * h; }
+      else { const i0 = F[n + 13], i1 = F[n + 14], i2 = F[n + 15], a = (px * F[n + 4] + py * F[n + 5] + pz * F[n + 6]) * i0, b = (px * F[n + 7] + py * F[n + 8] + pz * F[n + 9]) * i1, c = (px * F[n + 10] + py * F[n + 11] + pz * F[n + 12]) * i2, k0 = sqrt(a * a + b * b + c * c), a2 = a * i0, b2 = b * i1, c2 = c * i2, k1 = sqrt(a2 * a2 + b2 * b2 + c2 * c2); q = k1 < 1e-6 ? -9 : k0 * (k0 - 1) / k1; }
+      if (q < bd) { bd = q; wi = n; }
+      if (d > 900) d = q; else { let h = .5 + .5 * (d - q) / K; h = h < 0 ? 0 : h > 1 ? 1 : h; d = d + (q - d) * h - K * h * (1 - h); }
+    } return d;
   }
 
-  /* tgt：目標緩衝區；(ox, oy)：身體中心在地面的像素座標；k：每單位像素數 */
-  function draw(tgt, P, ox, oy, k0, o = {}) {
-    SKIN.line = STY.line ? hex(STY.line) : LINE0; const N = Math.round(k0 * UNIT), lod = N < 44 ? 0 : N < 60 ? .5 : N < 90 ? 1 : N < 120 ? 2 : 3, k = k0 * P.zoom * (1 - .3 * (P.young || 0)), W = tgt.w, Hh = tgt.h;
-    build(P, lod === .5 ? 0 : lod);
-    ox = Math.round(ox); oy = Math.round(oy);
-    /* cut：洞口那個平面。過了平面的像素只能從洞口裡看到，還會暗一點，所以是真的走進去 */
-    const cut = o.cut, deep = cut && ((z, y) => (z * ca - (oy - y - .5) / k * sa) * sa * k < cut.at * k0);
-    if (size < W * Hh) { size = W * Hh; shadowMark = new Uint32Array(size); zb = new Float32Array(size); id = new Uint16Array(size); nxb = new Float32Array(size); nyb = new Float32Array(size); }
-    let bx0 = W, by0 = Hh, bx1 = 0, by1 = 0;
-    for (let i = 0; i < n; i++) { const s = S[i]; bx0 = Math.min(bx0, ox + (s.x - s.r) * k); bx1 = Math.max(bx1, ox + (s.x + s.r) * k); by0 = Math.min(by0, oy - (s.y + s.r) * k); by1 = Math.max(by1, oy - (s.y - s.r) * k); }
-    bx0 = Math.max(0, Math.floor(bx0) - 2); by0 = Math.max(0, Math.floor(by0) - 2); bx1 = Math.min(W, Math.ceil(bx1) + 2); by1 = Math.min(Hh, Math.ceil(by1) + 2);
-    if (bx1 <= bx0 || by1 <= by0) return S;
-    // 影子
-    if (!o.noShadow) for (let i = 0; i < n; i += 2) {
-      const s = S[i]; if (s.part > 2) continue; const gx = ox + s.x * k, gy = oy + (o.lift || 0) * k0 + (s.z * ca - s.y * sa) * sa * k, rx = s.r * k, ry = s.r * .4 * k;
-      for (let y = Math.max(0, Math.floor(gy - ry)); y < Math.min(Hh, gy + ry); y++) for (let x = Math.max(0, Math.floor(gx - rx)); x < Math.min(W, gx + rx); x++) {
-        const dx = (x + .5 - gx) / rx, dy = (y + .5 - gy) / ry, j = y * W + x; if (dx * dx + dy * dy < 1 && !(shadowMark[j] === stamp) && !(cut && y - oy < cut.at * k0 && !cut.see(x, y))) { shadowMark[j] = stamp; const c = tgt.d[j]; if (c) tgt.d[j] = rgb((c & 255) * .66 | 0, ((c >> 8) & 255) * .6 | 0, ((c >> 16) & 255) * .66 | 0); }
-      }
-    }
-    stamp++;
-    for (let y = by0; y < by1; y++) { const a = y * W; zb.fill(-1e9, a + bx0, a + bx1); id.fill(0, a + bx0, a + bx1); }
-    for (let i = 0; i < n; i++) {
-      const s = S[i], r = Math.max(s.r, .62 / k), cx = ox + s.x * k, cy = oy - s.y * k, rp = r * k;
-      const x0 = Math.max(bx0, Math.ceil(cx - rp - .5)), x1 = Math.min(bx1 - 1, Math.floor(cx + rp - .5)), y0 = Math.max(by0, Math.ceil(cy - rp - .5)), y1 = Math.min(by1 - 1, Math.floor(cy + rp - .5));
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const dx = (x + .5 - cx) / rp, dy = (cy - y - .5) / rp, q = 1 - dx * dx - dy * dy; if (q < 0) continue;
-        const z = s.z + Math.sqrt(q) * r, j = y * W + x; if (z > zb[j] && !(cut && deep(z, y) && !cut.see(x, y))) { zb[j] = z; id[j] = i + 1; nxb[j] = dx; nyb[j] = dy; }
-      }
-    }
-    if (cut) {                                                         // 被洞口切斷、浮在石頭上的小碎片（帽子的毛球、腳趾）不要留
-      const w = bx1 - bx0, seen = new Uint8Array(w * (by1 - by0)), all = []; let most = 0;
-      for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) {
-        const o0 = (y - by0) * w + x - bx0; if (seen[o0] || !id[y * W + x]) continue; const q = [y * W + x]; seen[o0] = 1;
-        for (let i = 0; i < q.length; i++) { const j = q[i], X = j % W, Y = (j - X) / W; for (const [u, v] of [[X - 1, Y], [X + 1, Y], [X, Y - 1], [X, Y + 1]]) { if (u < bx0 || v < by0 || u >= bx1 || v >= by1) continue; const m = (v - by0) * w + u - bx0; if (!seen[m] && id[v * W + u]) { seen[m] = 1; q.push(v * W + u); } } }
-        all.push(q); most = Math.max(most, q.length);
-      }
-      for (const q of all) if (q.length < most * .12) for (const j of q) { id[j] = 0; zb[j] = -1e9; }
-    }
-    // 上色
-    const spots = lod < 1 ? BIG_SPOTS : lod < 2 ? MID_SPOTS : BODY_SPOTS, sGrow = lod < 1 ? .4 : lod < 2 ? .25 : lod < 3 ? .2 : 0, dith = lod >= 3 ? .34 : lod >= 2 ? .2 : 0;
-    const pat = SKIN.pat, soft = clamp((P.young || 0) - .4) * .5, levels = STY.flat || lod < .5 ? 3 : lod < 1 ? 4 : 5, pc = pouch(P);
-    for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) {
-      const j = y * W + x, si = id[j];
-      if (!si) {
-        if ((x > bx0 && id[j - 1]) || (x < bx1 - 1 && id[j + 1]) || (y > by0 && id[j - W]) || (y < by1 - 1 && id[j + W])) tgt.d[j] = garb && !(skin(x > bx0 && id[j - 1]) || skin(x < bx1 - 1 && id[j + 1]) || skin(y > by0 && id[j - W]) || skin(y < by1 - 1 && id[j + W])) ? CLOTH_LINE : SKIN.line;
-        continue;
-      }
-      const s = S[si - 1], nx = nxb[j], ny = nyb[j], nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), f = s.f;
-      const u = nx * f.U[0] + ny * f.U[1] + nz * f.U[2], t = nx * f.T[0] + ny * f.T[1] + nz * f.T[2], l = nx * f.R[0] + ny * f.R[1] + nz * f.R[2];
-      let mat = SKIN.gold, sh = 0;
-      if (s.part >= 40) mat = garb.c[s.part - 40];
-      else if (s.part === 1) {
-        const ss = s.s + t * s.r * 1.4, a = Math.atan2(l, u), sp = Math.abs(a), fz = Math.sin(ss * .5 + a * 5) * .05; mat = sp > 1.72 + fz ? SKIN.cream : sp < .95 + fz ? SKIN.orange : SKIN.gold;
-        if (pat === 'stripe') { if (sp < .24 + fz) mat = SKIN.spot; else if (sp > 1.4 + fz && sp < 1.9) mat = SKIN.cream; }
-        else if (pat === 'cow') { mat = SKIN.cream; const n1 = noise(ss * .085 + 3, a * 1.7 + 8); if (sp < 2 && n1 > .54) mat = SKIN.spot; }
-        else if (pat === 'chin') mat = sp > 1.9 + fz && ss > 30 ? SKIN.cream : sp > 1.6 ? SKIN.gold : SKIN.orange;
-        else if (pat === 'star') { if (sp < 1.7) for (let i = 0; i < BODY_SPOTS.length; i++) { const q = BODY_SPOTS[i], ds = ss - q.s, da = (a - q.a) * s.r, r = lod < 1 ? 1.7 : i % 4 ? 1 : 1.5; if (Math.abs(ds) + Math.abs(da) < r * 1.4) { mat = STAR; break; } } }
-        else if (pat === 'spot') { if (ss > 38 && ss < 47 + fz * 20 && sp > .9) mat = SKIN.cream; }
-      } else if (s.part === 2) {
-        const hs = HSof(P), hr = s.r / hs, pf = s.lp[0] + t * hr, pu = s.lp[1] + u * hr, pl = s.lp[2] + l * hr, al = Math.abs(pl), m = pf > 11 ? .6 : pf > 2 ? -2.6 : -5;
-        mat = pu > 6 ? SKIN.orange : SKIN.gold; if (pu < m) mat = SKIN.cream;
-        if (pat === 'spot') { if (pf > 5 && al < 1.9 && pu < 11) mat = SKIN.cream; else if (pf < 4 && pf > -1.6 && pu < 0 && pu > -9 && al > 8) mat = SKIN.spot; }
-        else if (pat === 'stripe') { if (al < 2.3 && pu > 6) mat = SKIN.spot; else if (pf > 6 && pu > 6.4 && al > 4 && al < 9) mat = SKIN.cream; }
-        else if (pat === 'cow') { mat = SKIN.cream; if (al > 2.8 && pu > -1.4 && pf < 11.6) mat = SKIN.spot; }
-        else if (pat === 'chin') mat = pu < -8.6 && pf > 0 ? SKIN.cream : pu > 6 ? SKIN.orange : SKIN.gold;
-        else if (pat === 'none' && pu >= m - 3) mat = pu > 6 ? SKIN.orange : SKIN.gold;
-        else if (pat === 'star' && lod >= .5 && pu > 3) for (const q of HEAD_SPOTS) if (Math.hypot(pf - q[0], pl - q[1]) < 1) { mat = STAR; break; }
-      } else if (s.part === 3) mat = SKIN.mouth;
-      else if (s.part === 4) mat = t > .42 && s.s === 0 ? SKIN.paw : pat === 'cow' ? SKIN.spot : SKIN.orange;
-      else if (s.part === 5) mat = SKIN.tongue;
-      else if (s.part === 6) mat = Math.floor((l + 1) * 2.5) % 2 ? SEEDC[0] : SEEDC[1];
-      else if (s.part === 7) mat = SKIN.cream;
-      else if (s.part === 8) mat = SKIN.paw;
-      else if (s.part === 9) mat = SKIN.cream;
-      else if (s.part >= 10) mat = s.s >= 30 ? SKIN.paw : pat === 'chin' || pat === 'none' || pat === 'few' ? SKIN.gold : u > .3 && s.part > 11 ? SKIN.gold : SKIN.cream;
-      if (dith && s.part < 5) sh = (noise((s.s || s.lp?.[0] || 0) * .4 + t * s.r * .7, l * s.r * .7 + u * 3) - .5) * .2;
-      let lum = .56 + ny * .34 - nx * .13 + nz * .16 + sh;
-      if (dith) lum += (bayer(x, y) - .5) * dith * .5;
-      let lv = clamp(Math.floor(lum * 5.2), 0, 4); if (levels === 3) lv = lv < 2 ? 1 : lv > 3 ? 4 : 3; else if (levels === 4) lv = Math.max(1, lv);
-      // 內輪廓：身體部位之間的前後關係
-      const z = zb[j], edge = s.part >= 40 ? 2.6 : 4.2, front = q => { if (!q || zb[q.j] - z <= edge) return false; const o = S[id[q.j] - 1].part; return o !== s.part && (o < 40 || s.part >= 40); };
-      const con = front(x > bx0 && id[j - 1] && at0(j - 1)) || front(x < bx1 - 1 && id[j + 1] && at0(j + 1)) || front(id[j - W] && y > by0 && at0(j - W));
-      let c = s.part >= 40 ? con ? mix(mat[0], CLOTH_LINE, .3) : mat[lv] : con ? (lod < 1 ? mix(mat[0], SKIN.line, .2) : mix(mat[0], SKIN.line, .3)) : mat[lv];
-      if (soft && s.part < 5 && mat !== STAR) c = mix(c, SKIN.cream[lv], soft);
-      if (cut && deep(z, y)) c = mix(c, PAL.dark, cut.dim);
-      if (P.pale > .02 && s.part < 40) c = mix(c, SKIN.pale[mat === SKIN.spot ? 1 : lv], P.pale * .8);
-      tgt.d[j] = c;
-    }
-    const dot = (p, col, tol = 4) => { const x = Math.round(ox + p[0] * k - .5), y = Math.round(oy - p[1] * k - .5); if (x < 0 || y < 0 || x >= W || y >= Hh) return; const j = y * W + x; if (id[j] && S[id[j] - 1].part < 40 && zb[j] < p[2] + tol) tgt.d[j] = col; };
-    const face = view(0, 0, 1) && S.eyes, front = Math.max(face[0].nv[2], face[1].nv[2]) > .1;
-    if (front && P.jaw < .3 && (P.hold || 0) < .4) for (const q of lod < 1 ? S.grin.slice(1, 2) : lod < 2 ? S.grin.slice(0, 4) : S.grin) dot(q.c, SKIN.spot[lod < 2 ? 1 : 0], 5);
-    if (lod >= 2 && !STY.nowh && P.tongue < .3) for (const q of S.wh) if (q.nv[2] > .12) { const m = Math.ceil(Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) * k), c = mix(SKIN.line, SKIN.cream[1], .55); for (let i = 0; i <= m; i++) { const x = Math.round(ox + lerp(q.a[0], q.b[0], i / m) * k - .5), y = Math.round(oy - lerp(q.a[1], q.b[1], i / m) * k - .5); if (x >= bx0 && y >= by0 && x < bx1 && y < by1 && (!cut || id[y * W + x]) && !(id[y * W + x] && S[id[y * W + x] - 1].part >= 40)) tgt.d[y * W + x] = c; } }
-    const blush = Math.max(P.blush, STY.blush || 0); if (blush > .05) for (const q of S.cheek) if (q.nv[2] > .1) {
-      const rx = Math.max(1, 3.6 * k * (.4 + .6 * q.nv[2])), ry = Math.max(.6, 1.9 * k), cx = ox + q.c[0] * k, cy = oy - q.c[1] * k;
-      for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { if (x < 0 || y < 0 || x >= W || y >= Hh) continue; const j = y * W + x; if (id[j] && S[id[j] - 1].part === 2 && ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 < 1) tgt.d[j] = mix(tgt.d[j], hex('#ff6f61'), .55 * blush); }
-    }
-    for (const q of S.eyes) if (q.nv[2] > (lod < 1 ? .3 : .1)) eye(tgt, P, q, ox, oy, k, lod, W, Hh);
-    return S;
-  }
-  const SEEDC = [ramp('#17131c #26202a #3a333c #544c54 #746a70'), ramp('#a89c90 #ccc2b4 #ece4d6 #fbf6ec #ffffff')], Q0 = { j: 0 }, at0 = j => { Q0.j = j; return Q0; }, skin = i => i && S[i - 1].part < 40;
-  const STAR = [glow(hex('#fff2b0')), glow(hex('#ffe98a')), glow(hex('#fff6c8')), glow(hex('#ffffff')), glow(hex('#ffffff'))];
-  let shadowMark = new Uint32Array(1), stamp = 1;
+  /* ---- 手上捧的東西 ---- */
+  const FOOD = {
+    seed: (E, p, m) => E(20, p([0, 0, 0]), [3.2, 4.6, 2], .05, m, u => abs(abs(u[0]) - 1.5) < .55 ? C.seedw : C.seed),
+    worm: (E, p, m) => { const k = mul(m, RZ(.5)); E(20, p([0, -.4, 0]), [2.7, 5, 2.4], .05, k, u => abs(u[1] - 1.6) < .4 && u[0] > 0 || abs(u[1] + 1.2) < .4 && u[0] < 0 ? [C.carrot[0], C.carrot[0], C.carrot[1], C.carrot[1]] : C.carrot); for (const a of [-.5, .1, .7]) E(21, p([-2.6 + sin(-a) * 2, 5.4, .2]), [.9, 2.4, .8], .4, mul(k, RZ(a)), () => C.leaf); },
+    cricket: (E, p, m) => { for (const [x, y, z, r] of [[-1.7, .8, 0, 2.6], [1.8, 1, .2, 2.5], [0, 2.4, -.2, 2.3], [0, -1.4, .8, 2.7]]) E(20, p([x, y, z]), [r, r * .92, r * .9], .5, m, u => u[1] < -r * .5 ? C.seedw : C.corn); }
+  };
 
-  function eye(tgt, P, q, ox, oy, k, lod, W, Hh) {
-    const R = (lod < .5 ? 7.6 : lod < 1 ? 7 : 6.5) * STY.eye * (1 + .16 * (P.young || 0)), fore = .5 + .5 * clamp(q.nv[2] * 1.15);
-    let w = Math.max(2, Math.round(R * 2 * fore * k)), h = Math.max(3, Math.round(R * 2 * k * (1 - .1 * P.joy)));
-    const cx = ox + (q.c[0] + (lod < 1 ? clamp((S.head[0] - q.c[0]) * .3, -2.6, 2.6) * (q.nv[2] < .75 ? 1 : 0) : 0)) * k, cy = oy - q.c[1] * k, x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2), zc = q.c[2] + 8;
-    const lid = clamp(P.lid), IR = SKIN.iris, LINE = STY.flat ? LINE0 : SKIN.line, roll = P.hr * (P.h > 1.6 ? 1 : 1);
-    const gx = P.gx * .16, gy = -P.gy * .14;
-    const vis = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= Hh) return -1; const j = y * W + x; return id[j] && zb[j] <= zc && S[id[j] - 1].part < 40 ? j : -1; };
-    const closed = lid > .8, rim = lod >= 1;
-    for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
-      const u = ((x + .5) / w) * 2 - 1, v = ((y + .5) / h) * 2 - 1, d = u * u + v * v, j = vis(x0 + x, y0 + y); if (j < 0) continue;
-      const ring = d > 1 && ((x + .5 - w / 2) / (w / 2 + .9)) ** 2 + ((y + .5 - h / 2) / (h / 2 + .9)) ** 2 <= 1;
-      if (d > 1 && !ring) continue;
-      if (closed) { // 閉眼：開心時是 ^，睡覺時是 ‿
-        const arc = P.joy > .5 ? .15 - .62 * (1 - u * u) : .05 + .5 * (1 - u * u), th = Math.max(1.05 / h, lod >= 2 ? .13 : .09), hit = Math.abs(v - arc) <= th;
-        tgt.d[j] = hit && Math.abs(u) < 1.05 ? LINE : d <= 1 ? SKIN.gold[lod < 1 ? 3 : v < -.5 ? 4 : 3] : tgt.d[j]; continue;
-      }
-      if (ring) { if (rim && !STY.flat && SKIN.pat !== 'spot' || SKIN.pat === 'chin' || SKIN.pat === 'star' && STY.flat) tgt.d[j] = mix(tgt.d[j], SKIN.pat === 'chin' || SKIN.pat === 'star' ? SKIN.gold[4] : SKIN.cream[3], .55); continue; }
-      const cut = -1.05 + lid * 2.05 + u * u * .15 * lid;
-      if (v < cut) { tgt.d[j] = v > cut - 2.4 / h ? LINE : SKIN.gold[v < -.4 ? 4 : 3]; continue; }
-      if (P.joy > .3 && v > 1 - P.joy * .55 + u * u * .2) { tgt.d[j] = SKIN.gold[3]; continue; }
-      let c = d > .62 || v < .2 || lod < 1 || STY.flat ? LINE : v > .55 ? IR[2] : IR[1]; if (SKIN.pat === 'star' && d < .7 && v > -.1) c = IR[v > .4 ? 2 : 1];
-      tgt.d[j] = c;
+  /* ---- 骨架 ---- */
+  const B0 = [15.6, -2, 14.6, 14, 14], B1 = [10.4, -2.5, 17, 10.6, 15.4], L0 = [13.2, -5.2, 14, 12.8, 13], L1 = [9.2, -6.4, 15.6, 9, 14], HE = [12.8, 11, 13], S = {};
+  let V, Vh, hc, bc, up, sx, sy, hw, hh, hd, pch, M, P, view;
+  function build(p, o) {
+    P = p; prims = []; balls.length = 0; M = ink(); const lid = clamp(p.lid), roll = clamp(p.flip / 2.85), yg = clamp(p.young || 0), mm = p.mama || 0; up = clamp(p.up ?? sitUp(p)); up = up * up * (3 - 2 * up);
+    const wash = p.tongue * (1 - p.tm), hold = p.hold || 0, wide = p.gasp > .5 ? 1 : 0, th = p.h, run = p.walk, ph = p.phase * TAU, nap = clamp((abs(p.bend) - .5) / 1.2) * (1 - up), sg = p.bend < 0 ? -1 : 1;
+    /* 翻肚子的時候轉過來面向你，往後躺 */
+    let yaw = angDiff(Math.PI / 2, th); yaw = lerp(yaw, clamp(yaw, -.3, .3) + sin(ph) * .16, roll);
+    const tip = -.9 * roll - p.pitch * .5 * (1 - up) + sin(ph * 2) * .02 * run, breath = sin(p.t * 2.6) * .22 * (1 + nap);
+    sy = clamp((1 + (p.H - 13) * .022 * (1 - .4 * (1 - up))) * (1 - .1 * p.sprawl) * (1 - .06 * nap) * (1 + .05 * p.paws), .72, 1.16); sx = 1 / sqrt(sy); view = RX(p.tilt);
+    V = mul(view, mul(RY(yaw), mul(RX(tip), RZ(sin(ph) * .05 * run)))); const piv = 13 * sy, o0 = ap(view, [0, abs(sin(ph)) * 1.1 * run + abs(sin(tip)) * 4 * roll + piv, 0]);
+    const back9 = nap * 5, at = v => { const z = ap(V, [v[0] * sx, v[1] * sy - piv, v[2] * sx - back9]); return [z[0] + o0[0], z[1] + o0[1], z[2] + o0[2]]; }, R = (a, b, c) => [a * sx, b * sy, c * sx];
+    const E = (g, c, r, k, m, col) => prims.push({ t: 0, g, c, r, k, m: m || V, col }), cap = (g, a, b, r0, r1, k) => { const X = at(a), Y = at(b), v = [Y[0] - X[0], Y[1] - X[1], Y[2] - X[2]]; prims.push({ t: 1, g, c: X, b: v, bb: max(.01, v[0] ** 2 + v[1] ** 2 + v[2] ** 2), r: [r0, r1], k }); };
+    const mixUp = (a, b) => a.map((v, i) => lerp(b[i], v, up)), b0 = mixUp(B0, L0), b1 = mixUp(B1, L1); bc = at([0, 13, -2]);
+    b0[2] += mm * 2.2; b0[4] += mm * 2; b1[2] += mm * 4; b1[3] += mm * 1.6; b1[4] += mm * 3.6;
+    const curl = p.bend * .3 * (1 - up);                                   // 蜷起來：前半身往旁邊彎
+    E(1, at([-sin(curl) * 2, b0[0], b0[1]]), R(b0[2] + breath, b0[3] + breath, b0[4] + breath), 1); E(1, at([0, b1[0], b1[1]]), R(b1[2] + breath * .5, b1[3], b1[4]), 6);
+    E(7, at([sin(p.t * p.wagF * 8.8) * p.wag * 2.4, lerp(8.4 + p.tailLift * 3, 5.4, up), b1[1] - b1[4] + .5]), R(2, 1.9, 2.4), 1.2);
+    // 頭
+    const hs = 1 + .1 * yg, hv = p.hv * cos(th) * 1.15 * (1 - roll), ha = -(p.hy + hv * (.55 + .45 * up)) * (1 - .3 * roll) - p.bend * .42 * (1 - up); hw = HE[0] * hs; hh = HE[1] * hs; hd = HE[2] * hs;
+    const ho = lerp(14.2 - nap * 2.6, 5, up), tw = ha * (1 - up) * .5; const hY = lerp(15.4, 26.4, up) - nap * 3.4 + clamp(p.hp, -.5, .5) * 2.2 * (1 - up) - p.sprawl * 2.6 + yg * 1.2, hZ = lerp(-4, 0, up) + cos(tw) * ho; const hx0 = sin(tw) * ho;
+    Vh = mul(V, mul(RY(ha), mul(RX(-(p.hp - .06 + nap * .62) * lerp(1, .8, up) - tip * .45), RZ(p.hr)))); hc = at([hx0, hY, hZ]);
+    const hp = v => { const q = ap(Vh, [v[0] * sx, v[1] * sy, v[2] * sx]); return [hc[0] + q[0], hc[1] + q[1], hc[2] + q[2]]; }; pch = clamp((p.fat - 1) / .32, 0, 1.15);
+    E(2, hc, R(hw, hh, hd), lerp(6.5, 8, up), Vh);
+    for (const q of [-1, 1]) E(2, hp([q * (7 + pch * 2.6), -4 - pch * 1.4, 4 + pch]), R(7.6 + pch * 2.6, 6.84 + pch * 2.9, 7.1 + pch * 2.4), 5, Vh);
+    E(2, hp([0, -2.6, hd - 1.6]), R(4.2, 3.2, 4), 3.2, Vh);
+    const flick = noise(p.t * 1.7, 5) > .8 ? sin(p.t * 34) * .22 : 0, fold = lid > .7 && p.joy < .4 ? .5 : wide ? -.4 : 0;
+    for (const q of [-1, 1]) E(q < 0 ? 4 : 5, hp([q * hw * .7, hh * .84 + 1.7, -1.4]), R(5, 5.1, 1.7), 1.2, mul(Vh, mul(RZ(q * (-.4 - fold * .4 - (q > 0 ? flick : 0))), mul(RY(q * .28), RX(-.1 - fold * .5)))));
+    // 手腳貼著身體表面放
+    const surf = (x, y) => { let z = 2; for (const b of [b0, b1, [hY, hZ, hw, hh, hd], [hY - 4, hZ + 4, 14.6, 7.6, 7.6]]) { const e = 1 - (x / b[2]) ** 2 - ((y - b[0]) / b[3]) ** 2; if (e > 0) z = max(z, b[1] + sqrt(e) * b[4]); } return z; };
+    const my = hY - 5, chest = max(7, my - 9), near = cos(th) >= -.05 ? -1 : 1;
+    for (const q of [-1, 1]) {
+      let ax = 3.4, ay = 0, az = 0; const go = (x, y, z, w) => { w = smooth(w); ax = lerp(ax, x, w); ay = lerp(ay, y, w); az = lerp(az, z, w); };
+      if (wide) go(5.4, .55, 0, 1); if (roll) go(8, .35 + sin(p.t * 6 + q) * .12, 1, roll); if (p.paws > .01) go(9, .85, 2.6, p.paws); if (p.paw > .01 && q === near) go(18, 1.95 + sin(p.t * 13) * .22, 5, p.paw); if (hold > .01) go(3.9, .76, 2.5, hold); if (wash > .01) go(6, 1.2 + sin(p.t * 19 + q) * .22, 1, wash);
+      const x = q * ax, y = chest + ay * (my - chest), z = surf(x, y) + .9 + az, sh = [q * b0[2] * .82, lerp(chest, chest + 3.4, .7), surf(b0[2] * .66, chest) - 1.6], d = hyp(sh[0] - x, sh[1] - y, sh[2] - z), t = min(1, (8 + (q === near ? p.paw * 5 : 0)) / d);
+      /* 走路：對角的兩隻腳一起動 */
+      const leg = f => { const a = ph + (f === q > 0 ? 0 : Math.PI); return [max(0, sin(a)) * 3 * run, cos(a) * 4 * run]; }, [fy, fz] = leg(true), dig = q === near ? p.paw : 0, FX = q * (7 + p.sprawl * 7), FZ = b0[1] + b0[4] * .74 + fz + dig * 3 + p.sprawl * 2, FY = 1.7 + fy + dig * 4;
+      const a0 = [x + (sh[0] - x) * t, y + (sh[1] - y) * t, z + (sh[2] - z) * t], c0 = [q * 7.4, 8.4, FZ - 2.4], hand = [x, y, z], foot = [FX, FY, FZ];
+      cap(q < 0 ? 10 : 11, a0.map((v, i) => lerp(c0[i], v, up)), hand.map((v, i) => lerp(foot[i], v, up)), 3, lerp(2.1, 1.9, up), 1.4);
+      const [gy, gz] = leg(false); E(q < 0 ? 12 : 13, at([q * lerp(b1[2] * .6 + p.sprawl * 5, 8, up), 1.3 + gy, lerp(b1[1] - 2.4 + gz - p.sprawl * 5, b1[1] + b1[4] * .74, up)]), R(2.76, 1.5, 3.45), .8, mul(V, mul(RY(q * .25), RX(-.9 * roll))));
     }
-    if (!closed && lid < .7) { // 高光：讓牠看起來活著
-      const F = STY.flat, b = Math.max(1, Math.round(w * (F ? .26 : .3))), hx = x0 + (F ? Math.max(w < 5 ? 0 : 1, Math.round(w * (.18 + gx * .4))) : Math.round(w * (.2 + gx * .4))), hy = y0 + (F ? Math.max(w < 5 ? 0 : 1, Math.round(h * (.16 + lid * .4))) : Math.max(1, Math.round(h * (.17 + lid * .4))));
-      const W1 = glow(hex('#ffffff'));
-      for (let y = 0; y < b; y++) for (let x = 0; x < b; x++) { if (b > 3 && (x === 0 || x === b - 1) && (y === 0 || y === b - 1)) continue; const j = vis(hx + x, hy + y); if (j >= 0) tgt.d[j] = W1; }
-      if (w >= 6 && !STY.flat) { const s = Math.max(1, Math.round(w * .13)), sx = x0 + Math.round(w * .64), sy = y0 + Math.round(h * .64); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const j = vis(sx + x, sy + y); if (j >= 0) tgt.d[j] = glow(hex('#ffe9b8')); } }
-      if (STY.sparkle && w >= 8) for (const [a, c] of [[.3, .78], [.5, .84], [.68, .78]]) { const j = vis(x0 + Math.round(w * a), y0 + Math.round(h * c)); if (j >= 0) tgt.d[j] = glow(hex('#c98a78')); }
+    if (hold > .5) (FOOD[p.food] || FOOD.seed)(E, v => hp([v[0], v[1] - 8, hd + 2.4 + v[2]]), mul(Vh, RX(.1)));
+    // 衣服：縫在頭上的小布球。f 往鼻子、u 往上、l 往旁邊
+    if (garb) { const g = .8 * hs; garb.on({ H: (f, u, l, r, m = 0) => { const c = hp([-l * g, u * g, f * g]); balls.push(c[0], c[1], c[2], r * g, m); }, t: p.t, step: p.walk * sin(ph * 2), near: sin(th) }); }
+    const w = v => [v[0] * SC, v[1] * SC, v[2] * SC], pt = (v, r) => { const c = w(at(v)); return { x: c[0], y: c[1], r: r * SC }; }, side = cos(th) < 0 ? -1 : 1;
+    S.head = w(hc); S.top = w(hp([0, 13, 0])); S.tip = w(hp([0, -2.6, hd + 2])); S.body = pt([0, 12, -2], 13); S.rump = pt([0, 9, b1[1] - 5], 10); S.neck = pt([hx0 * .5, hY - 9, hZ * .6], 9); S.back = pt([0, lerp(L0[0] + L0[3] - 1, 19, up), lerp(-7, -12, up)], 0); S.side = side;
+  }
+
+  /* 毛色的排法。h 頭的座標、b 身體的座標 */
+  const starry = (x, y) => { const i = Math.floor(x / 4.4), j = Math.floor(y / 4.4), a = hash(i, j + 40); return a > .52 && hyp(x - (i + .25 + hash(i, j) * .5) * 4.4, y - (j + .25 + hash(j, i + 9) * .5) * 4.4) < (a > .86 ? .8 : .52); };
+  function fur(hd9, h, b) {
+    const pat = SKIN.pat; if (!worn) return M.g; const e = (noise(h[0] * 1.6 + 30, h[1] * .7 + 30) - .5) * 1.2;
+    if (hd9) {
+      const x = h[0] + e, y = h[1] + e, ax = abs(x), z = h[2], muz = z > 1 && hyp(ax / 7.4, (y + 5.6) / 6.2) < 1;
+      if (pat === 'none') return y > 5 ? M.o : M.g; if (pat === 'few') return muz ? M.c : y > 6 ? M.o : M.g;
+      if (pat === 'spot') return muz || z > 1 && ax < 1.9 - (y + 2) * .16 && y < 8 && y > -4 ? M.c : ax > 8 && hyp((z - .6) / 2.3, (y + 3.6) / 3.8) < 1 ? M.s : y > 5 ? M.o : M.g;
+      if (pat === 'stripe') return ax < 1.7 && y > 3.6 ? M.s : muz || z > 3 && ax > 4 && ax < 8 && y > 4.4 && y < 6.6 ? M.c : y > 5 ? M.o : M.g;
+      if (pat === 'cow') return ax > 2.6 && y > -2.2 && (z > 0 || y > 2) && !(x > 0 && y > 7.6) ? M.s : M.c;
+      if (pat === 'chin') return y > 5 ? M.o : M.g;
+      if (pat === 'star') return y > 2.4 && starry(x + 60, y + z * .6) ? STAR : y > 5 ? M.o : M.g; return M.g;
+    }
+    const d = lerp((b[1] - 12.5) / 8, (-b[2] + 1) / 11, up) + e * .1, ax = abs(b[0] + e);
+    if (pat === 'none') return d > .5 ? M.o : M.g; if (pat === 'chin') return up > .5 && b[2] > 3 && hyp(b[0] / 6.6, (b[1] - 9.4) / 6) < 1 + e * .1 ? M.c : d > .5 ? M.o : M.g;
+    if (pat === 'cow') return d > -.35 && noise(b[0] * .15 + 3.4, b[1] * .13 + b[2] * .15 + 7.2) > .53 ? M.s : M.c;
+    if (pat === 'star') return d > -.3 && starry(b[0] + 80, b[2] + b[1] * .7 + 80) ? STAR : d > .5 ? M.o : M.g;
+    if (d < -.42 && hyp(b[0] / 10.5, up > .5 ? (b[1] - 12) / 13 : 0) < 1.05) return M.c; if (pat === 'stripe' && ax < 1.9 && d > .3) return M.s; return d > .5 ? M.o : M.g;
+  }
+  const STAR = [[255, 233, 138], [255, 240, 176], [255, 246, 200], [255, 255, 255]];
+
+  /* ---- 畫 ---- */
+  let cap = 0, zb, id, T, TW, TH, K, OX, OY, x0, x1, y0, y1; const rgbs = [];
+  const LV = (r, l) => { l = l < 0 ? 0 : l > 1 ? 3 : l * 3; const i = l >= 2 ? 2 : l | 0; return mx(r[i], r[i + 1], l - i); };
+  /* 疊色。畫在透明的地方會留下半透明，貼上去的時候才混合 */
+  const over = (j, c, a) => { const o = T[j], b = (o >>> 24) / 255; if (a > 1) a = 1; const q = a + b * (1 - a); if (q <= 0) return; const v = a / q, w = 1 - v; T[j] = ((q > .99 ? 255 : Math.round(q * 255)) << 24 | Math.round(c[2] * v + (o >> 16 & 255) * w) << 16 | Math.round(c[1] * v + (o >> 8 & 255) * w) << 8 | Math.round(c[0] * v + (o & 255) * w)) >>> 0; };
+  function seg(ax, ay, bx, by, w, c, a, ok) {
+    w = max(w, 1.02); const m = w / 2 + 1, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-6;
+    for (let y = max(0, Math.floor(min(ay, by) - m)); y <= min(TH - 1, max(ay, by) + m); y++) for (let x = max(0, Math.floor(min(ax, bx) - m)); x <= min(TW - 1, max(ax, bx) + m); x++) { let u = ((x + .5 - ax) * dx + (y + .5 - ay) * dy) / L; u = u < 0 ? 0 : u > 1 ? 1 : u; const e = x + .5 - ax - dx * u, f = y + .5 - ay - dy * u, j = y * TW + x; if (e * e + f * f < w * w / 4 && ok(j)) over(j, c, a); }
+  }
+  const poly = (p, w, c, a, ok) => { for (let i = 1; i < p.length; i++) seg(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], w, c, a, ok); };
+  function ell(cx, cy, rx, ry, c, a, ok, soft = 0) { for (let y = max(0, Math.floor(cy - ry - 1)); y <= min(TH - 1, cy + ry + 1); y++) for (let x = max(0, Math.floor(cx - rx - 1)); x <= min(TW - 1, cx + rx + 1); x++) { const d = hyp((x + .5 - cx) / rx, (y + .5 - cy) / ry), j = y * TW + x; if (d < 1 && (!ok || ok(j, y))) over(j, c, soft ? a * min(1, (1 - d) / soft) : a); } }
+
+  /* tgt：目標緩衝區；(ox, oy)：身體中心在地面的像素座標；k0：每單位像素數
+     o.lift 離地多高、o.noShadow、o.cut 洞口、o.bust 把頭的中心放在 (ox, oy)、o.line 外框多濃 */
+  function draw(tgt, p, ox, oy, k0, o = {}) {
+    build(p, o); const k = k0 * p.zoom * (1 - .3 * (p.young || 0)); K = k * SC; T = tgt.d; TW = tgt.w; TH = tgt.h; ox = Math.round(ox); oy = Math.round(oy); if (o.bust) { ox = Math.round(ox - hc[0] * K); oy = Math.round(oy + hc[1] * K); } OX = ox; OY = oy;
+    const W = TW, H = TH, N = W * H, ca = cos(p.tilt), sa = sin(p.tilt), cut = o.cut, deep = cut && ((z, y) => (z * ca - (oy - y - .5) / K * sa) * sa * K < cut.at * k0); if (cap < N) { cap = N; zb = new Float32Array(N); id = new Uint8Array(N); }
+    if (!o.noShadow) { const s = abs(cos(p.h)) * (1 - up), rx = (16.4 + s * 5) * K, gy = oy + (o.lift || 0) * k0, q = min(1, (o.lift || 0) / 90), f = (bc[0] + hc[0]) * .4 * (1 - up) * K; ell(ox + f, gy - .3 * K, rx * (1 - q * .4), rx * (.3 + .1 * (1 - up)), F3(hex('#5a3a1e')), .42 * (1 - q * .5), (j, y) => T[j] && !(cut && y - oy < cut.at * k0 && !cut.see(j % W, y)), .42); }
+    flat(); x0 = W; x1 = 0; y0 = H; y1 = 0; for (const q of prims) { const r = q.br * K; x0 = min(x0, ox + q.bx * K - r); x1 = max(x1, ox + q.bx * K + r); y0 = min(y0, oy - q.by * K - r); y1 = max(y1, oy - q.by * K + r); }
+    for (let i = 0; i < balls.length; i += 5) { const r = balls[i + 3] * K; x0 = min(x0, ox + balls[i] * K - r); x1 = max(x1, ox + balls[i] * K + r); y0 = min(y0, oy - balls[i + 1] * K - r); y1 = max(y1, oy - balls[i + 1] * K + r); }
+    x0 = max(0, Math.floor(x0) - 2); y0 = max(0, Math.floor(y0) - 2); x1 = min(W - 1, Math.ceil(x1) + 2); y1 = min(H - 1, Math.ceil(y1) + 2); if (x1 <= x0 || y1 <= y0) return S;
+    for (let y = y0; y <= y1; y++) { zb.fill(-1e4, y * W + x0, y * W + x1 + 1); id.fill(0, y * W + x0, y * W + x1 + 1); }
+    march(cut, deep); if (balls.length) sew(cut, deep); if (cut) crumbs(); ink9(o.line ?? .36, cut, deep); return S;
+  }
+  const Lx = -.36, Ly = .72, Lz = .59, B = 6;
+  function march(cut, deep) {
+    const W = TW, k = K, fz = .36 / k, soft = clamp((P.young || 0) - .4) * .5, pale = P.pale || 0, bl = clamp(.2 + P.blush * .8), n9 = prims.length;
+    for (let ty = y0; ty <= y1; ty += B) for (let tx = x0; tx <= x1; tx += B) {
+      const ux = (tx + B / 2 - OX) / k, uy = (OY - ty - B / 2) / k, pd = B * .72 / k + fz; let zl = 1e4; nA = 0; for (let i = 0; i < n9; i++) { const o = prims[i], e = ux - o.bx, f = uy - o.by, r = o.br + pd + (o.g < 4 ? 3 : 0); if (e * e + f * f < r * r) { A[nA++] = i * 24; zl = min(zl, o.bz - o.br); } } if (!nA) continue;
+      let zp = -1e4;
+      for (let y = ty; y < ty + B && y <= y1; y++) for (let x = tx; x < tx + B && x <= x1; x++) {
+        const X = (x + .5 - OX) / k, Y = (OY - y - .5) / k; let z = -1e4, hit = 0, dm = 9, zm = 0; for (let i = 0; i < nA; i++) { const n = A[i], e = X - F[n + 17], f = Y - F[n + 18], q = F[n + 20] + 4 - e * e - f * f; if (q > 0) { const t = F[n + 19] + sqrt(q); if (t > z) z = t; } } if (z < zl) continue;
+        for (let i = 0; i < 28; i++) { const d = map(X, Y, z); if (d < dm) { dm = d; zm = z; } if (d < .07) { hit = 1; break; } z -= d * .95; if (z < zl) break; }
+        if (!hit) { if (dm > fz) continue; z = zm; map(X, Y, z); }
+        const j = y * W + x; if (cut && deep(z, y) && !cut.see(x, y)) continue; const w = prims[wi / 24]; let g = w.g; const e = .35, a = map(X + e, Y - e, z - e), b = map(X - e, Y - e, z + e), c = map(X - e, Y + e, z - e), d = map(X + e, Y + e, z + e);
+        let nx = a - b - c + d, ny = -a - b + c + d, nz = -a + b - c + d; const nl = sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl; const lum = nx * Lx + ny * Ly + nz * Lz; let R, body = false, tint = 0;
+        if (w.col) { const u = inv(w.m, [X - w.c[0], Y - w.c[1], z - w.c[2]]); R = w.col(u); }
+        else if (g < 10) { const h = inv(Vh, [X - hc[0], Y - hc[1], z - hc[2]]), q = inv(V, [X - bc[0], Y - bc[1], z - bc[2]]); q[1] += 13; q[2] -= 2; body = true;
+          if (g === 4 || g === 5) { const u = inv(w.m, [X - w.c[0], Y - w.c[1], z - w.c[2]]), n = inv(w.m, [nx, ny, nz]); if (n[2] > .3 && hyp(u[0] / w.r[0], (u[1] + .5) / w.r[1]) < .7) { R = PINK; body = false; } else R = SKIN.pat === 'cow' ? M.s : M.o; } else R = g === 7 ? M.c === M.g ? M.g : SKIN.pat === 'chin' || SKIN.pat === 'star' ? M.g : M.c : fur(g === 2, h, q);
+          if (g === 2) { const t = hyp((abs(h[0]) - 11.4 - pch * 2) / 3.8, (h[1] + 2.2) / 2.2); if (t < 1 && h[2] > -2) tint = bl * (1 - t * t); } }
+        else if (g < 12) { const L = sqrt(w.bb), t = ((X - w.c[0]) * w.b[0] + (Y - w.c[1]) * w.b[1] + (z - w.c[2]) * w.b[2]) / w.bb; if (t < .28) g = 14; body = (t - 1) * L / w.r[1] < lerp(-.1, -.35, up); R = body ? SKIN.pat === 'none' || SKIN.pat === 'few' || SKIN.pat === 'chin' || SKIN.pat === 'star' ? M.g : up > .5 && SKIN.pat !== 'cow' ? M.g : M.c : PINK; }
+        else R = PINK;
+        const gr = noise(X * .6 + 40, Y * .6 + 40) - .5; let q = .46 + lum * .5 + gr * .1; if (R === STAR) { rgbs[j] = glow(rgb(255, 246, 200)); zb[j] = z; id[j] = g; continue; }
+        let col = LV(R, q); if (body && R === SNOW) col = mx(col, INKY, clamp(.52 - lum) * .28); if (soft && body) col = mx(col, LV(SNOW, q), soft); if (pale > .02 && body) col = mx(col, LV(PALE, q + (noise(X * 2, Y * .8) - .5) * .5), pale * .75);
+        col = mx(col, WASHI, .06 + (1 - nz) * .1 + (noise(X * 3, Y * .7) - .5) * .09); if (tint) col = mx(col, BLUSH, tint * .8); if (cut && deep(z, y)) col = mx(col, F3(PAL.dark), cut.dim);
+        zb[j] = z; id[j] = g; rgbs[j] = (255 << 24 | col[2] << 16 | col[1] << 8 | col[0]) >>> 0;
+      }
     }
   }
-  return { draw };
+  /* 衣服的小布球，直接跟身體比前後 */
+  function sew(cut, deep) {
+    const W = TW, k = K; for (let i = 0; i < balls.length; i += 5) {
+      const r = max(balls[i + 3], .62 / k), cx = OX + balls[i] * k, cy = OY - balls[i + 1] * k, rp = r * k, mat = garb.c[balls[i + 4]], gl = mat[2] >>> 24 === 0xfe;
+      for (let y = max(y0, Math.ceil(cy - rp - .5)); y <= min(y1, cy + rp - .5); y++) for (let x = max(x0, Math.ceil(cx - rp - .5)); x <= min(x1, cx + rp - .5); x++) {
+        const dx = (x + .5 - cx) / rp, dy = (cy - y - .5) / rp, q = 1 - dx * dx - dy * dy; if (q < 0) continue; const nz = sqrt(q), z = balls[i + 2] + nz * r, j = y * W + x; if (z <= zb[j] || cut && deep(z, y) && !cut.see(x, y)) continue;
+        const lum = dx * Lx + dy * Ly + nz * Lz, l = clamp(.42 + lum * .5 + (noise(x / k * 1.3, y / k * 1.3) - .5) * .16, 0, .999) * 4, n = l | 0; zb[j] = z; id[j] = 40 + balls[i + 4]; let c = gl ? mat[n] : mix(mat[n], mat[min(4, n + 1)], l - n); if (cut && deep(z, y)) c = mix(c, PAL.dark, cut.dim); rgbs[j] = c;
+      } }
+  }
+  /* 被洞口切斷、浮在外面的小碎片不要留 */
+  function crumbs() {
+    const W = TW, w = x1 - x0 + 1, seen = new Uint8Array(w * (y1 - y0 + 1)), all = []; let most = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const s = (y - y0) * w + x - x0; if (seen[s] || !id[y * W + x]) continue; const q = [y * W + x]; seen[s] = 1; for (let i = 0; i < q.length; i++) { const X = q[i] % W, Y = (q[i] - X) / W; for (const [u, v] of [[X - 1, Y], [X + 1, Y], [X, Y - 1], [X, Y + 1]]) { if (u < x0 || v < y0 || u > x1 || v > y1) continue; const m = (v - y0) * w + u - x0; if (!seen[m] && id[v * W + u]) { seen[m] = 1; q.push(v * W + u); } } } all.push(q); most = max(most, q.length); }
+    for (const q of all) if (q.length < most * .12) for (const j of q) id[j] = 0;
+  }
+  /* 線、毛尖、細毛和臉 */
+  function ink9(la, cut) {
+    const W = TW, k = K, edge = [], free = cut ? j => id[j] : () => true, skin = i => i && i < 40; let nb;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const j = y * W + x, L = x > x0 ? id[j - 1] : 0, R = x < x1 ? id[j + 1] : 0, U = y > y0 ? id[j - W] : 0, D = y < y1 ? id[j + W] : 0; if (id[j]) { T[j] = rgbs[j]; if (!L || !R || !U || !D) edge.push(x, y); } else if (nb = L || R || U || D) { if (!cut || cut.see(x, y) || nb) over(j, LINE, skin(L) || skin(R) || skin(U) || skin(D) ? la : 1); } }
+    for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) { const j = y * W + x, g = id[j]; if (!g) continue; let e = 0; for (let n = 0; n < 4; n++) { const q = n === 0 ? j - 1 : n === 1 ? j + 1 : n === 2 ? j - W : j + W, o = id[q], dz = zb[q] - zb[j]; if (!o) continue; if (o >= 40 || g >= 40) { if (o !== g && dz > .3 || dz > 2.4) e = max(e, g >= 40 && o >= 40 ? .5 : .8); continue; } if (o === g) { if (dz > 5) e = max(e, .24); continue; }
+        if (g < 8 && o < 8 && dz < 1.4 || g === 14 && (o < 4 || o === 10 || o === 11) || o === 14 && (g < 4 || g === 10 || g === 11) || dz < 0) continue; e = max(e, .3); } if (e) over(j, LINE, e); }
+    const lite = M.dark ? LV(M.g, 1) : WH, px = Math.round;
+    for (let i = 0; i < edge.length; i += 6) { const x = edge[i], y = edge[i + 1], j = y * W + x; if (id[j] > 3 || (OY - y) / k < 2) continue; const cx = OX + bc[0] * k, cy = OY - (y < OY - hc[1] * k ? hc[1] : bc[1]) * k, a = Math.atan2(y - cy, x - cx), b = a + (cos(a) > 0 ? .55 : -.55) + (hash(px(a * 60), 5) - .5) * .7, l = (.7 + hash(px(a * 60), 2) * 1.3) * k, c = F3(rgbs[j]); seg(x + .5, y + .5, x + .5 + cos(b) * l, y + .5 + sin(b) * l, 1, c, .55, q => !id[q] && !cut); }
+    const pr = (c, m, v) => { const q = ap(m, v); return [OX + (c[0] + q[0]) * k, OY - (c[1] + q[1]) * k]; };
+    if (k > 1) for (let i = 0; i < 70; i++) { const hd9 = i % 2, u = hash(i, 3) * 6.283, v = Math.acos(1 - hash(i, 9) * 1.5), n = [sin(v) * cos(u), sin(v) * sin(u), cos(v)]; if (hd9 && abs(n[0]) < .75 && n[1] < .45 && n[2] > 0) continue; const m = hd9 ? Vh : V, q = ap(m, n); if (q[2] < .15) continue; const r = hd9 ? [hw, hh, hd] : [14.4, 13.6, 14], a = pr(hd9 ? hc : bc, m, [n[0] * r[0] * sx, n[1] * r[1] * sy, n[2] * r[2]]), l = (1.2 + hash(i, 5) * 1.4) * k, d = (hash(i, 6) - .5) * .8 + n[0] * .5; seg(a[0], a[1], a[0] + d * l, a[1] + l, 1, i % 3 && !M.dark ? LINE : lite, M.dark ? .16 : .13, q => id[q] && id[q] < 4); }
+    if (!cut || cut.dim < .8) face(cut);
+  }
+  function face(cut) {
+    const k = K, ok = q => id[q] === 2, near = q => id[q] && id[q] < 10, wall = q => cut ? id[q] && id[q] < 40 : id[q] < 40, tl = .34 * k, lid = clamp(P.lid), LN = M.dark ? LV(M.g, .95) : LINE, r3 = Math.round;
+    const on = (x, y, lift = .3) => { const z = sqrt(max(.02, 1 - (x / hw) ** 2 - (y / hh) ** 2)) * hd + lift, v = ap(Vh, [x * sx, y * sy, z * sx]), n = ap(Vh, [x / hw / hw, y / hh / hh, z / hd / hd]); return [OX + (hc[0] + v[0]) * k, OY - (hc[1] + v[1]) * k, n[2] / hyp(n[0], n[1], n[2])]; };
+    const at = (x, y, z) => { const v = ap(Vh, [x * sx, y * sy, z * sx]); return [OX + (hc[0] + v[0]) * k, OY - (hc[1] + v[1]) * k]; }, fw = Vh[2][2], nz = hd + 2.2, wide = P.gasp > .5 && lid < .5, twitch = sin(P.t * 9) * .3;
+    if (k > .8) for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const y = -1.4 - i * 2, a = on(q * (hw * .74 + pch * 2.4), y); if (a[2] < .03 || fw < -.1) continue; const b = at(q * (hw * .74 + 8 + pch * 3), y + (1 - i) * 2.1 + twitch, hd * .3); seg(a[0], a[1], b[0], b[1], 1, LN, .42, wall); }
+    for (const q of [-1, 1]) {
+      const o = on(q * 7.8 * (1 + pch * .03), 1.2); if (o[2] < .1) continue; const f = .5 + .5 * clamp(o[2] * 1.35), X = r3(o[0]), Y = r3(o[1]), r = 2.1 * k * (1 + (P.pupil - .6) * .16) * (1 + .08 * (P.young || 0));
+      if (wide) { const R = 2.9 * k; ell(X, Y, R * f + .6, R + .6, LINE, 1, ok); ell(X, Y, max(1, R * f - .5), max(1, R - .5), WH, 1, ok); ell(X, Y, max(.8, R * .26), max(.8, R * .26), EYE, 1, ok); continue; }
+      if (lid > .6) { const w = 2.1 * k, joy = P.joy > .35, p = []; for (let i = -3; i <= 3; i++) { const t = i / 3; p.push([X + t * w * f, Y + (joy ? .5 - (1 - t * t) * 1.5 : (1 - t * t) * 1.1 - .3) * k]); } poly(p, tl, M.dark ? LN : EYE, .95, ok); continue; }
+      ell(X, Y, r * f * 1.35, r * 1.35, M.dark ? LN : LINE, M.dark ? .5 : .3, ok, .4); const top = Y + (lid * 2 - 1) * r * 1.1; ell(X, Y, r * f, r * 1.1, M.i, 1, lid > .12 ? (j, y) => id[j] === 2 && y + .5 > top : ok); if (lid > .12) seg(X - r * f, top, X + r * f, top, tl, M.dark ? LN : EYE, .9, ok);
+      if (lid < .5) { const b = max(r * .3, .6), gx = P.gx * r * .3, gy = -P.gy * r * .22; ell(X - r * f * .32 + gx, Y - r * .42 + gy + lid * r, b, b, WH, 1, ok); if (k > 1.9) ell(X + r * f * .3 + gx, Y + r * .5 + gy, r * (M.i2 ? .6 : .42) * f, r * (M.i2 ? .34 : .24), M.i2 || [143, 130, 144], M.i2 ? .95 : .7, ok); }
+    }
+    if (fw < .04) return; const s = .75, my = -2.6, n = at(0, my + max(0, sin(P.t * 9)) * .16, nz), g = max(P.jaw, wide ? .4 : 0); ell(n[0], n[1], .94 * k + .2, .64 * k + .2, NOSE, 1, near); seg(...at(0, my - .6, nz), ...at(0, my - 1.6 * s, nz), tl * .85, LN, .85, near);
+    if (g > .12) { const o = at(0, my - (1.9 + g * 1.5) * s, nz - .4), w = (1.35 + g * .7) * s * k, h = (.6 + g * 1.7) * s * k; ell(o[0], o[1], w + tl * .5, h + tl * .5, LINE, 1, near); ell(o[0], o[1], max(.6, w - tl * .3), max(.6, h - tl * .3), [161, 63, 64], 1, near); if (h > 1.6) ell(o[0], o[1] + h * .5, w * .7, h * .42, [245, 143, 134], 1, near); }
+    for (const q of [-1, 1]) poly([[0, -1.6], [q * .75, -2.4], [q * 1.6, -2.4], [q * 2.3, -1.6]].map((a, i) => at(a[0] * s, my + a[1] * s, nz - i * .35)), tl * .85, LN, .85, near);
+    const tg = P.tongue * P.tm; if (tg > .15) { const o = at(0, my - 2.6 * s - tg * .7, nz + .3); ell(o[0], o[1], max(1, .95 * k), max(1, (.6 + tg) * k), [244, 140, 146], 1, near); }
+  }
+  /* 大頭照：頭的中心放在 (cx, cy)，外框畫濃一點，縮小了也看得清楚 */
+  const bust = (b, p, cx, cy, k, o) => draw(b, Object.assign(p, { up: p.up ?? 1 }), cx, cy, k, { noShadow: true, bust: 1, line: 1, ...o });
+  return { draw, bust };
 })();

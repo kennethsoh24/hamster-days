@@ -14,7 +14,7 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 
 /* 遊戲畫面：倉鼠窩鋪滿，底部面板三顆鍵 */
 #app{height:100dvh;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;position:relative}
-.tank{flex:1;position:relative;background:#a66b5b;overflow:hidden;min-height:0}
+.tank{flex:1;position:relative;background:#a98553;overflow:hidden;min-height:0}
 #scr{position:absolute;inset:0;width:100%;height:100%;transition:transform .22s cubic-bezier(.2,.8,.2,1);touch-action:none;cursor:pointer}
 .tank header{position:absolute;inset:0 0 auto;padding:max(18px,calc(var(--sat) + 8px)) 12px 0 24px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;color:#fff;text-shadow:0 1px 3px #0006}.tank header button{pointer-events:auto}
 #cap{font-size:16px;line-height:1.4;margin-top:2px;min-height:23px}
