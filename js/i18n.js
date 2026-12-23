@@ -526,8 +526,6 @@ const DICT = {};
 牠會走回木屋，不會不見|It walks into the hut, safe and sound|小屋に戻るだけ。いなくなりません
 {0}從木屋走出來了|{0} walks out of the hut|{0}が小屋から出てきました
 {0}回木屋休息了|{0} went into the hut to rest|{0}は小屋で休んでいます
-{0} 秒後回到中間|Back to the middle in {0}s|{0}秒後に真ん中へ
-{0} 秒後跟回{1}|Following {1} again in {0}s|{0}秒後に{1}を追います
 偷偷帶回了{0}。|I sneaked something home: {0}.|こっそり{0}を持って帰った。
 播放|Play|再生
 暫停|Pause|一時停止
