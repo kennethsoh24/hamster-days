@@ -1,0 +1,76 @@
+/* skins.css — 三款像素介面。原本的樣子在 style.css，不會被這裡動到。 */
+@font-face{font-family:PixTC;src:url(../font/pixel-tc.woff2) format("woff2");font-display:swap}
+@font-face{font-family:PixJP;src:url(../font/pixel-jp.woff2) format("woff2");font-display:swap}
+#hud,#box{display:none}
+/* 牠問你的時候：答案放在拇指按得到的地方 */
+#ask{position:absolute;left:12px;right:12px;bottom:calc(136px + var(--sab));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;animation:up .2s cubic-bezier(.2,.8,.2,1)}#ask[hidden]{display:none}
+#ask button,.opts button{min-height:48px;padding:0 18px;border-radius:24px;background:var(--sun);color:var(--onsun);font-size:16px;font-weight:600;line-height:1.25}#ask .pen{width:48px;padding:0;background:var(--bg);color:var(--sun);display:grid;place-items:center}#ask button:active,.opts button:active{transform:scale(.96)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;padding:8px 8px 4px}.opts .try{background:var(--tone);color:var(--ink);font-weight:500;font-size:15px;min-height:44px;padding:0 14px}
+#app:not(.home) #ask,.camon #ask{display:none}#app.asking #chip{display:none}
+.line .hearts{width:117px;image-rendering:pixelated}.meter .hearts{width:117px;image-rendering:pixelated;justify-self:start}
+@media(min-width:840px) and (min-height:431px){#ask{bottom:24px}}
+@media(max-height:430px) and (min-width:600px){#ask{bottom:14px}}
+
+/* ───── 三款共用 ───── */
+html[data-skin]{--_sun:var(--sun);--_bg:var(--bg);--_ink:var(--ink);--_tone:var(--tone);--p:4px}
+html[data-skin] body{font-family:PixTC,"Noto Sans TC",system-ui,sans-serif;-webkit-font-smoothing:none;line-height:1.5;font-weight:400}html[data-skin]:lang(ja) body{font-family:PixJP,"Noto Sans JP",system-ui,sans-serif}
+html[data-skin] :is(b,h1,h2,h3,button,small,em,strong,#cq){font-weight:400!important}html[data-skin] :is(h1,#panel h2,.bar0 h2){font-size:24px}
+html[data-skin] :is(#cap,nav button,.tiles button,.rows span,.two em,.rack small,.diary small,.finds span,.pals,.seg button,#panel h2 small,.sw small,#chip,#toast,dialog h3,#senses p,#mind p,#saved,.fest){font-size:16px}
+html[data-skin] :is(#panel,dialog,#toast,#chip,#mur,.seg button,input,#say,.tiles button,.rows button,.book button,.finds span,.pals div,.round,.meter u,.meter i,#photo,#rec,#live,#ask button,.opts button,.shot,.sheet,[role=switch]>i,[role=switch]>i::after,.gauge,.gauge i,#dots i,.book i,.tank){border-radius:0!important}
+html[data-skin] nav svg{padding:0;width:44px;height:44px;border-radius:0;background:none}html[data-skin] #k1 svg{width:52px;height:52px;padding:0;clip-path:none;background:none}html[data-skin] :is(nav .down svg,nav button:active svg,#k1.down svg){transform:none;border-radius:0}
+html[data-skin] .tank header{text-shadow:2px 2px 0 #2b131c99,0 0 8px #2b131c80}html[data-skin] #gear svg{width:28px;height:28px;filter:drop-shadow(2px 2px 0 #2b131c99)}
+html[data-skin] #hud{display:flex;align-items:center;gap:12px;margin-top:6px;height:24px}#hud canvas{height:24px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #2b131c55)}
+#hud u{display:block;width:52px;height:12px;background:#2b131c;padding:3px;box-shadow:none}#hud u i{display:block;height:6px;background:var(--c)}#hud .g{display:grid;gap:0}
+/* 像素框：四邊各一條，四個角空著，就是像素的圓角 */
+html[data-skin] :is(#panel,#mur,#toast,#chip,dialog,#ask button,.opts button){--e:var(--edge);box-shadow:0 calc(var(--p)*-1) 0 var(--e),0 var(--p) 0 var(--e),calc(var(--p)*-1) 0 0 var(--e),var(--p) 0 0 var(--e)}
+html[data-skin] #mur{margin-top:-6px;padding:10px 14px;font-size:16px;line-height:1.5;animation:none}html[data-skin] #mur::after{width:8px;height:8px;margin-left:-4px;bottom:-12px;border-radius:0;transform:none;background:var(--bg);box-shadow:0 4px 0 var(--edge),4px 0 0 var(--edge),-4px 0 0 var(--edge),0 -4px 0 var(--bg)}html[data-skin] #mur.dream{border-radius:0}html[data-skin] #mur.dream canvas{-webkit-mask:none;mask:none;border-radius:0}html[data-skin] #mur.dream::after{bottom:-12px;box-shadow:0 4px 0 var(--edge),4px 0 0 var(--edge),-4px 0 0 var(--edge)}
+html[data-skin] #ask button{padding:0 12px}html[data-skin] #ask{gap:12px;bottom:calc(140px + var(--sab));animation:none}html[data-skin] #ask button:active,html[data-skin] .opts button:active{transform:translateY(4px)}
+html[data-skin] #panel .on{background:var(--tone)}html[data-skin] .opts{gap:14px;padding:10px 10px 8px}#app.asking #toast{opacity:0}html[data-skin] #panel{animation:none;padding:18px 14px 16px}
+html[data-skin] .tiles canvas,html[data-skin] .two canvas{width:48px;filter:none}
+html[data-skin] .meter u{height:12px;padding:3px;background:var(--edge)}html[data-skin] .meter i{height:6px}
+html[data-skin] #toast{transition:none}html[data-skin] #lids::before,html[data-skin] #lids::after{border-radius:0}
+html[data-skin] dialog{width:min(100%,480px);animation:none}
+
+/* ───── 木牌：掛在窩裡的招牌，選單從上面垂下來，牠一直看得到 ───── */
+html[data-skin=card]{--wood:color-mix(in srgb,#d39a62 76%,var(--_sun));--woodd:color-mix(in srgb,#8a5731 80%,var(--_sun));--edge:#6b4436}
+html[data-skin=card] body{--bg:color-mix(in srgb,#f3dcb2 88%,var(--_sun));--card:#fbe9c6;--tone:color-mix(in srgb,#e3bd84 84%,var(--_sun));--ink:#3b1f16;--soft:#75503a;--line:#6b443644;--sun:#a8432c;--onsun:#fff3dc;--red:#a01f1f}
+html[data-skin=card] .sheet{background:none;height:104px;inset:auto 14px calc(16px + var(--sab))}html[data-skin=card] nav{inset:0;gap:16px}
+html[data-skin=card] nav button{height:96px;align-self:end;color:#3b1f16;grid-template-rows:52px auto;background:repeating-linear-gradient(180deg,transparent 0 20px,#3b1f1622 20px 24px),var(--wood);box-shadow:0 -4px 0 #6b4436,0 4px 0 #6b4436,-4px 0 0 #6b4436,4px 0 0 #6b4436,inset 0 4px 0 #ffffff55,inset 0 -8px 0 var(--woodd);padding-bottom:6px}
+html[data-skin=card] nav button svg{color:#3b1f16}html[data-skin=card] #k1{background:repeating-linear-gradient(180deg,transparent 0 20px,#3b1f1622 20px 24px),color-mix(in srgb,#e2674c 80%,var(--wood));color:#fff3dc}html[data-skin=card] #k1 svg{color:#fff3dc}
+html[data-skin=card] nav button.down{transform:translateY(4px);box-shadow:0 -4px 0 #6b4436,0 0 0 #6b4436,-4px 0 0 #6b4436,4px 0 0 #6b4436,inset 0 4px 0 var(--woodd)}
+html[data-skin=card] #panel{position:fixed;inset:calc(max(18px,var(--sat) + 8px) + 58px) 0 auto;margin:0 auto;width:min(calc(100% - 44px),440px);max-height:min(50dvh,440px);overflow:auto;background:repeating-linear-gradient(180deg,transparent 0 44px,#3b1f1618 44px 48px) local,var(--bg)}
+html[data-skin=card] #panel h2{border-bottom:4px solid #6b4436;margin-bottom:8px;padding-bottom:6px}
+html[data-skin=card] .ropes{display:block}.ropes{display:none;position:absolute;inset:0 0 auto;height:calc(max(18px,var(--sat) + 8px) + 58px);pointer-events:none}.ropes::before,.ropes::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:repeating-linear-gradient(180deg,#e0b87c 0 8px,#a8773f 8px 12px);box-shadow:-2px 0 0 #6b4436,2px 0 0 #6b4436}.ropes::before{left:20%}.ropes::after{right:20%}#app:is(.home,.egging,.gaming,.camon) .ropes{display:none}
+html[data-skin=card] #app:not(.home):not(.egging):not(.gaming) header>div{visibility:hidden}
+html[data-skin=card] .tiles{gap:12px 14px;padding:4px}html[data-skin=card] .tiles button{background:var(--card);box-shadow:0 -4px 0 var(--woodd),0 4px 0 var(--woodd),-4px 0 0 var(--woodd),4px 0 0 var(--woodd);padding:6px 0}html[data-skin=card] .tiles .on{background:#ffd66e;box-shadow:0 -4px 0 #6b4436,0 4px 0 #6b4436,-4px 0 0 #6b4436,4px 0 0 #6b4436}
+html[data-skin=card] #panel :is(.rows,.book,.tiles) .on{background:#ffd66e}
+
+/* ───── 手帳：一本攤開的觀察手帳，鍵是貼在下面的紙膠帶 ───── */
+html[data-skin=note]{--paper:color-mix(in srgb,#fbf4e2 93%,var(--_sun));--edge:#4a3a34;--tape:color-mix(in srgb,#f2b8a2 60%,var(--_sun))}
+html[data-skin=note] body{--bg:var(--paper);--card:var(--paper);--tone:#eee2c8;--ink:#3a2c28;--soft:#7a675c;--line:#6b443633;--sun:#b8472f;--onsun:#fff8ea;--red:#b8472f}
+html[data-skin=note] .sheet{inset:auto 0 0;max-width:none;height:calc(108px + var(--sab));background:repeating-linear-gradient(90deg,transparent 0 12px,#3a2c280f 12px 16px),repeating-linear-gradient(180deg,transparent 0 12px,#3a2c280f 12px 16px),var(--paper);box-shadow:0 -4px 0 var(--edge)}
+html[data-skin=note] nav{inset:12px 18px auto;gap:14px}html[data-skin=note] nav button{height:84px;grid-template-rows:46px auto;color:var(--ink);background:#fffdf6;box-shadow:0 0 0 4px #fffdf6,4px 8px 0 #6b443638;position:relative}html[data-skin=note] nav button::before{content:"";position:absolute;left:50%;top:-10px;width:44px;height:12px;margin-left:-22px;background:repeating-linear-gradient(90deg,var(--t) 0 4px,color-mix(in srgb,var(--t) 78%,#fff) 4px 8px)}
+html[data-skin=note] #k0{--t:#8fb8a8}html[data-skin=note] #k1{--t:#ef9a8a}html[data-skin=note] #k2{--t:#e8c069}html[data-skin=note] #k0 svg{color:#3f7a68}html[data-skin=note] #k1 svg{color:#d9483b;width:44px;height:44px}html[data-skin=note] #k2 svg{color:#b27b16}html[data-skin=note] nav button.down{transform:translateY(4px);box-shadow:0 0 0 4px #fffdf6,2px 4px 0 #6b443638}
+html[data-skin=note] #panel{left:0;right:0;margin:0;max-width:none;padding:22px 16px 18px 46px;max-height:min(66dvh,540px);box-shadow:0 -4px 0 var(--edge);background:linear-gradient(90deg,transparent 34px,#d9483b55 34px 36px,transparent 36px) local,radial-gradient(circle at 17px 20px,var(--edge) 0 5px,transparent 5px) 0 0/100% 40px local,repeating-linear-gradient(180deg,transparent 0 30px,#6aa0b83d 30px 32px) local,var(--paper)}
+html[data-skin=note] #panel h2{display:inline-flex;gap:14px;background:var(--tape);color:#3a1a10;padding:4px 14px;margin:0 0 12px -4px;box-shadow:4px 4px 0 #6b443626}html[data-skin=note] #panel h2 small{color:#5a3426}
+html[data-skin=note] .tiles button{background:#fffdf6;box-shadow:2px 4px 0 #6b443630;padding:8px 0}html[data-skin=note] .tiles{gap:12px}html[data-skin=note] #panel .on{background:#ffe48a!important}
+html[data-skin=note] .rows button{border-bottom:2px dashed var(--line)}html[data-skin=note] #ask button{background:#fffdf6;color:var(--ink)}html[data-skin=note] #ask button:nth-child(1){background:#cfe5da}html[data-skin=note] #ask button:nth-child(2){background:#ffd9cf}html[data-skin=note] #ask button:nth-child(3){background:#ffe9b0}html[data-skin=note] #app.asking #ask .pen{background:#fffdf6}
+html[data-skin=note] #ask{bottom:calc(128px + var(--sab))}html[data-skin=note] #chip{bottom:calc(128px + var(--sab))}
+
+/* ───── 對話框：牠的臉和牠說的話一直在下面，直接回牠、直接叫牠 ───── */
+html[data-skin=talk]{--night:color-mix(in srgb,#241a2e 80%,var(--_sun));--edge:#fff4dc}
+html[data-skin=talk] body{--bg:var(--night);--card:var(--night);--tone:color-mix(in srgb,var(--night) 74%,#fff);--ink:#fff4dc;--soft:#d3bfb0;--line:#fff4dc33;--sun:#ffd66e;--onsun:#33202a;--red:#ff9d8f}
+html[data-skin=talk] :is(#panel,#toast,#chip,dialog){box-shadow:0 -4px 0 var(--night),0 4px 0 var(--night),-4px 0 0 var(--night),4px 0 0 var(--night),inset 0 0 0 4px var(--edge)}
+html[data-skin=talk] .sheet{inset:auto 12px calc(12px + var(--sab));height:196px;background:var(--night);box-shadow:0 -4px 0 var(--night),0 4px 0 var(--night),-4px 0 0 var(--night),4px 0 0 var(--night),inset 0 0 0 4px var(--edge)}
+html[data-skin=talk] #box{position:absolute;inset:0 0 auto;height:122px;width:100%;display:grid;grid-template-columns:92px 1fr;gap:12px;padding:16px;text-align:left;align-items:start;color:var(--ink)}#bust{width:92px;height:88px;image-rendering:pixelated;background:color-mix(in srgb,var(--_sun) 40%,#f0cfa0);box-shadow:0 0 0 4px var(--edge)}
+#box b{display:block;color:var(--sun);line-height:1.2;margin-bottom:4px;white-space:nowrap;overflow:hidden}#bline{display:block;font-size:16px;line-height:1.45;max-height:70px;overflow:hidden}#box b::after{content:"";display:none}#app.home #box::after{content:"▼";position:absolute;right:18px;bottom:8px;font-size:12px;line-height:1;color:var(--sun);animation:nudge 1s steps(2,jump-none) infinite}@keyframes nudge{50%{transform:translateY(4px)}}
+html[data-skin=talk] nav{inset:auto 12px 8px;gap:4px}html[data-skin=talk] nav button{height:60px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}html[data-skin=talk] nav svg,html[data-skin=talk] #k1 svg{width:32px;height:32px;color:var(--sun)}html[data-skin=talk] nav button.down{background:var(--tone)}html[data-skin=talk] nav{border-top:4px solid var(--tone)}
+html[data-skin=talk] #panel{bottom:76px;margin:0;left:4px;right:4px;min-height:112px;max-height:min(66dvh,520px);padding:20px 18px 18px}
+html[data-skin=talk] .tiles{grid-template-columns:repeat(3,1fr);gap:2px}html[data-skin=talk] #panel .on{color:var(--sun)}html[data-skin=talk] .rows button.on b::before{content:"▶ "}
+html[data-skin=talk] #cap{visibility:hidden}html[data-skin=talk] #mur:not(.dream){display:none}
+html[data-skin=talk] #ask{bottom:calc(222px + var(--sab));flex-direction:column;align-items:flex-end;right:20px;left:auto;gap:12px}html[data-skin=talk] #ask button:not(.pen){padding:0 16px}html[data-skin=talk] #ask button{background:var(--night);color:var(--ink);min-width:148px;text-align:left}html[data-skin=talk] #ask button:not(.pen)::before{content:"▶ ";color:var(--sun)}html[data-skin=talk] #ask .pen{min-width:0}
+html[data-skin=talk] #chip{bottom:calc(226px + var(--sab))}html[data-skin=talk] #toast{bottom:calc(286px + var(--sab))}html[data-skin=talk] #cam{padding-bottom:calc(224px + var(--sab))}
+@media(min-width:840px) and (min-height:431px),(max-height:430px) and (min-width:600px){
+  html[data-skin=card] .sheet,html[data-skin=note] .sheet,html[data-skin=talk] .sheet{position:relative;inset:auto;height:auto;width:300px;margin:0;box-shadow:none;background:var(--bg)}html[data-skin=card] .ropes{display:none}
+  html[data-skin] #panel{position:static;width:auto;margin:0;max-height:calc(100dvh - 140px);box-shadow:none}html[data-skin=talk] #panel{margin-top:124px;max-height:calc(100dvh - 240px);min-height:0}html[data-skin] nav{inset:auto 14px 12px;border:0}html[data-skin] #ask,html[data-skin] #chip{bottom:20px}html[data-skin] #cam{padding-bottom:24px}html[data-skin] #toast{bottom:84px}}
+#app:has(#lids:not([class=""])[class]) #hud{opacity:0}

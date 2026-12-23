@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Hamster Days</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a66b5b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hamster Days">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/skins.css">
+</head>
+<body>
+<main id="app">
+  <div class="tank">
+    <canvas id="scr" role="img"></canvas>
+    <header>
+      <div><h1 id="who"></h1><p id="cap" aria-live="polite"></p><div id="hud" aria-hidden="true"><canvas id="love" width="39" height="8"></canvas><span class="g"><u style="--c:#f0a24a"><i></i></u><u style="--c:#8fc7a0"><i></i></u></span></div></div>
+      <button id="gear" class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>
+    </header>
+    <button id="mur" hidden><canvas width="160" height="120" aria-hidden="true" hidden></canvas><span role="status"></span></button>
+    <button id="live" hidden><svg class="e" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9.500a5 5 0 1 1 10 0c0 4-3.500 4.200-3.500 7.500a3 3 0 0 1-5.500 1.600M10 9.500a2 2 0 1 1 4 0"/></svg><svg class="y" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <div class="ropes" aria-hidden="true"></div>
+    <div id="ask" role="group" hidden></div>
+    <button id="chip" hidden><i></i><span></span></button>
+    <div id="lids" aria-hidden="true"></div>
+    <div id="toast" role="status"></div>
+    <section id="cam" hidden aria-live="polite">
+      <ol id="dots"></ol>
+      <div class="shot"><canvas id="photo" width="160" height="120" aria-hidden="true"></canvas><b id="rec"><i></i><span data-t>直播中</span></b><button id="eye" class="round" data-a="換個角度看"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="hang" class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button></div>
+      <h2 id="ct"></h2><p id="cs"><small></small><span></span></p><p id="ch"><small></small><span></span></p><p id="cq"></p><p id="note"></p>
+    </section>
+    <input id="film" type="file" accept="image/*" hidden>
+  </div>
+  <div class="sheet">
+    <button id="box"><canvas id="bust" width="46" height="44" aria-hidden="true"></canvas><span><b id="bname"></b><span id="bline" aria-live="polite"></span></span></button>
+    <div id="panel" class="watch"></div>
+    <nav>
+      <button id="k0"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
+      <button id="k1"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
+      <button id="k2"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
+    </nav>
+  </div>
+</main>
+
+<dialog id="set">
+  <div class="bar0"><h2 data-t>設定</h2><button id="setx" class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <h3 data-t>語言</h3><div class="seg s3"><button data-lang="zh">繁體中文</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div>
+  <h3 data-t>介面</h3><div class="seg s2" id="skins"><button data-skin="" data-t>原本</button><button data-skin="card" data-t>木牌</button><button data-skin="note" data-t>手帳</button><button data-skin="talk" data-t>對話框</button></div>
+  <h3 data-t>像素密度</h3><div class="seg s5"><button data-px="32">32</button><button data-px="48">48</button><button data-px="64">64</button><button data-px="96">96</button><button data-px="128">128</button></div>
+  <div id="pins" hidden><h3 data-t>放上主畫面</h3><div class="seg s2"><button data-pin="today" data-t>今天 4×2</button><button data-pin="clock" data-t>圓窗鐘 2×2</button><button data-pin="weather" data-t>天氣 2×1</button><button data-pin="hearts" data-t>親密度 2×1</button><button data-pin="room" data-t>倉鼠窩 2×2</button><button data-pin="hall" data-t>倉鼠窩 3×2</button><button data-pin="pill" data-t>現在 2×1</button><button data-pin="cam" data-t>寵物 cam 2×2</button><button data-pin="stroll" data-t>散步 4×2</button><button data-pin="card" data-t>花形小卡 2×2</button><button data-pin="word" data-t>大字 4×2</button><button data-pin="tile" data-t>大字 2×2</button><button data-pin="bigtime" data-t>大字時鐘 2×2</button><button data-pin="bigdate" data-t>大字日期 2×2</button><button data-pin="bigsky" data-t>大字天氣 2×2</button><button data-pin="bigdays" data-t>大字天數 2×2</button></div><button id="look9" class="line" hidden><span data-t>改大字的樣子</span><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div id="mind" hidden><h3 data-t>小腦袋</h3><p id="mindp" role="status"></p><p id="mindb" hidden><i></i></p><div class="seg s2"><button id="mget" data-t>用瀏覽器下載</button><button id="mpick" data-t>選下載好的檔案</button><button id="magain" data-t>再試一次</button><button id="mdrop" data-t>拿出來</button></div></div>
+  <div id="sky" hidden><h3 data-t>天氣</h3><button id="w_on" class="line sw" role="switch"><span><b data-t>外面真的天氣</b><small data-t>窗外跟著下雨、下雪。每小時上網看一次，只送出城市的位置</small></span><i></i></button><div class="line"><label for="w_q"><span data-t>城市</span></label><input id="w_q" maxlength="40" autocomplete="off" enterkeyhint="search"></div><div class="opts" id="w_l"></div><p id="w_p"></p><small id="w_by">Open-Meteo.com · CC BY 4.0</small></div>
+  <div id="senses" hidden><h3 data-t>感官</h3><p id="sensep"></p><button id="s_body" class="line sw" role="switch"><span><b data-t>身體</b><small data-t>搖晃、傾斜、走路、房間的亮暗、充電</small></span><i></i></button><button id="s_ear" class="line sw" role="switch"><span><b data-t>耳朵</b><small data-t>拍手、音樂、你的聲音。只聽，不錄音</small></span><i></i></button><p id="earb" class="gauge" hidden><i></i></p><button id="s_eye" class="line sw" role="switch"><span><b data-t>眼睛</b><small data-t>看著你的臉。只看，不拍照</small></span><i></i></button><canvas id="eyev" width="18" height="24" hidden></canvas></div>
+  <h3 data-t>窩裡的時間</h3><div class="seg s3"><button data-clock="real" data-t>跟著現實</button><button data-clock="dawn" data-t>清晨</button><button data-clock="day" data-t>白天</button><button data-clock="dusk" data-t>黃昏</button><button data-clock="night" data-t>深夜</button><button data-clock="fast" data-t>快轉</button></div>
+  <label class="line" for="name"><span data-t>名字</span><input id="name" maxlength="10" autocomplete="off" spellcheck="false"></label>
+  <button id="sound" class="line" role="switch"><span data-t>聲音</span><i></i></button>
+  <a class="line" href="#design"><span data-t>設計與動畫圖鑑</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+  <button id="reset" class="line red">重新開始</button>
+  <p id="saved"></p>
+</dialog>
+
+<article id="design" hidden>
+  <div class="bar0 top"><a href="#" class="round" id="dback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></a><h2 data-t>設計</h2></div>
+  <section><h2 data-t>設計提案</h2><div class="cols" id="pitch"></div></section>
+  <section><h2 data-t>同一隻倉鼠，五種像素</h2><p data-t>五格共用同一副骨架，動作完全同步。每種密度各自重畫：低密度放大眼睛、合併斑點，高密度才長出腳趾和鼻孔。點一格就套用。</p>
+    <div class="five"><button data-px="32"><canvas id="p32"></canvas><b>32</b><span data-t>經典復古</span></button><button data-px="48"><canvas id="p48"></canvas><b>48</b><span data-t>低解析</span></button><button data-px="64"><canvas id="p64"></canvas><b>64</b><span data-t>平衡</span></button><button data-px="96"><canvas id="p96"></canvas><b>96</b><span data-t>細緻</span></button><button data-px="128"><canvas id="p128"></canvas><b>128</b><span data-t>高清像素</span></button></div></section>
+  <section class="yel"><h2 data-t>動畫圖鑑</h2><p data-t>呼吸、眨眼、視線和動作分層疊加，所以同一個動作每次都有一點不同。</p><ul id="gal"></ul></section>
+  <section><h2 data-t>三顆鍵，一條規則</h2><p data-t>鍵上的字永遠寫著現在按下去會怎樣。左邊往下看，中間動手，右邊回來。</p>
+    <table><thead><tr><th data-t>情境</th><th data-t>左</th><th data-t>中</th><th data-t>右</th></tr></thead><tbody id="keys"></tbody></table></section>
+  <section class="ink"><h2 data-t>窩裡的一天</h2><p data-t>預設跟著你的時鐘。倉鼠傍晚和晚上最有精神，白天常躲進木屋睡覺。窗外的季節也會換。</p>
+    <div class="strip"><figure><canvas id="s0"></canvas><b data-t>清晨</b><span data-t>春櫻，醒來走走</span></figure><figure><canvas id="s1"></canvas><b data-t>白天</b><span data-t>夏綠，在滾輪上跑</span></figure><figure><canvas id="s2"></canvas><b data-t>黃昏</b><span data-t>秋楓，出門狩獵</span></figure><figure><canvas id="s3"></canvas><b data-t>深夜</b><span data-t>冬雪，從木屋看你</span></figure></div></section>
+  <section><h2 data-t>牠怎麼慢慢喜歡上你</h2><ol id="bond"></ol><p class="foot" data-t>圖片由程式即時畫出，沒有使用圖片檔或錄音。</p></section>
+</article>
+<script src="js/i18n.js"></script>
+<script src="js/px.js"></script>
+<script src="js/hamster.js"></script>
+<script src="js/garb.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fest.js"></script>
+<script src="js/closet.js"></script>
+<script src="js/trip.js"></script>
+<script src="js/dex.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/farm.js"></script>
+<script src="js/life.js"></script>
+<script src="js/backs.js"></script>
+<script src="js/trad.js"></script>
+<script src="js/mind.js"></script>
+<script src="js/soul.js"></script>
+<script src="js/ask.js"></script>
+<script src="js/sense.js"></script>
+<script src="js/camui.js"></script>
+<script src="js/games.js"></script>
+<script src="js/skin.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/ui.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});navigator.storage?.persist?.();</script>
+</body>
+</html>
