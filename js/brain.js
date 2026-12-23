@@ -166,8 +166,8 @@ class Pet {
   }
   /* 跑滾輪：腳一直跑，人沒有動，輪子跟著腳步轉 */
   *bask() {
-    const w = this.w, d = pick([1, -1]); yield* this.go(SPOT.rock.x - d * 4, 16, 28, 4); yield* this.face(d > 0 ? .12 : Math.PI - .12, 5); this.T.hv = .1; this.say(w.lamp ? '在滾輪上狂奔' : '摸黑跑滾輪'); const len = rnd(6, 12); let tk = 0;
-    yield* this.wait(len, (q, t) => { const v = Math.min(1, t * .9) * (q > .85 ? (1 - q) / .15 : 1); this.x += (SPOT.rock.x - this.x) * .1; this.moving = 30 + 74 * v; w.whV = -d * (1 + 7.4 * v); this.T.H = 11.5; this.T.hp = .1 + Math.sin(t * 9) * .04; this.T.joy = q > .5 ? .5 : 0; if ((tk += this.dt) > .34) { tk = 0; this.sfx('tock'); } });
+    const w = this.w, d = pick([1, -1]); yield* this.go(SPOT.rock.x - d * 4, 16, 28, 4); yield* this.face(d > 0 ? .12 : Math.PI - .12, 5); this.T.hv = .1; this.say(w.lamp ? '在滾輪上狂奔' : '摸黑跑滾輪'); const len = rnd(6, 12);
+    yield* this.wait(len, (q, t) => { const v = Math.min(1, t * .9) * (q > .85 ? (1 - q) / .15 : 1); this.x += (SPOT.rock.x - this.x) * .1; this.moving = 30 + 74 * v; w.whV = -d * (1 + 7.4 * v); this.T.H = 11.5; this.T.hp = .1 + Math.sin(t * 9) * .04; this.T.joy = q > .5 ? .5 : 0; });   // 跑滾輪不出聲：一跑十秒，一直篤篤響很煩
     this.moving = 0; this.T.walk = 0; if (Math.random() < .35) { this.T.h = Math.PI / 2; this.T.sprawl = 1; this.T.H = 8.5; this.T.jaw = .3; yield* this.wait(1.8); this.T.jaw = 0; } this.find('bask'); this.s.mood = clamp(this.s.mood + 4, 0, 100);
   }
   *sleep() {
