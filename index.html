@@ -62,7 +62,7 @@
   <button id="sound" class="line" role="switch"><span data-t>聲音</span><i></i></button>
   <a class="line" href="#design"><span data-t>設計與動畫圖鑑</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
   <button id="reset" class="line red">重新開始</button>
-  <p id="saved"></p>
+  <p id="saved"></p><p id="ver"></p>
 </dialog>
 
 <article id="design" hidden>
@@ -100,6 +100,8 @@
 <script src="js/skin.js"></script>
 <script src="js/phone.js"></script>
 <script src="js/ui.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});navigator.storage?.persist?.();</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const w=navigator.serviceWorker,had=!!w.controller;let q;const look=()=>q&&q.update().catch(()=>{});
+w.register('sw.js',{updateViaCache:'none'}).then(r=>{q=r});document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});setInterval(look,18e5);if(had)w.addEventListener('controllerchange',()=>setTimeout(()=>location.reload(),1500));   // 回到遊戲就看看有沒有新版，有就轉過去
+w.ready.then(()=>caches.keys()).then(k=>{const v=k.filter(x=>x.startsWith('hamster-')).pop();if(v)document.getElementById('ver').textContent='Hamster Days 2.0 · '+v.slice(8)})}navigator.storage?.persist?.();</script>
 </body>
 </html>

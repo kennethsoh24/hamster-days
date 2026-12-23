@@ -59,7 +59,7 @@ dialog{border:0;padding:12px 20px calc(24px + var(--sab));margin:auto auto 0;wid
 .line{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;width:100%;border-top:1px solid var(--line);text-align:left}.seg+.line{margin-top:18px}.line svg{color:var(--soft)}.red{color:var(--red)}
 input{width:170px;height:44px;border:0;border-radius:14px;background:var(--tone);color:inherit;font:inherit;padding:0 14px;text-align:right}
 [role=switch]>i{flex:none;width:52px;height:32px;border-radius:16px;background:var(--tone);position:relative;transition:.15s}[role=switch]>i::after{content:"";position:absolute;left:8px;top:8px;width:16px;height:16px;border-radius:50%;background:var(--soft);transition:.15s}[role=switch][aria-checked=true]>i{background:var(--sun)}[role=switch][aria-checked=true]>i::after{left:24px;top:4px;width:24px;height:24px;background:var(--onsun)}
-#saved{font-size:14px;color:var(--soft)}#mind p{font-size:15px;line-height:1.5;color:var(--soft);margin:0 0 12px}#mind #mindb{height:8px;border-radius:4px;background:var(--tone);overflow:hidden}#mindb i{display:block;height:100%;border-radius:4px;background:var(--sun);transition:width .3s}#mind [hidden]{display:none}
+#saved,#ver{font-size:14px;color:var(--soft)}#ver{margin-top:4px}#mind p{font-size:15px;line-height:1.5;color:var(--soft);margin:0 0 12px}#mind #mindb{height:8px;border-radius:4px;background:var(--tone);overflow:hidden}#mindb i{display:block;height:100%;border-radius:4px;background:var(--sun);transition:width .3s}#mind [hidden]{display:none}
 
 /* 設計頁 */
 #design{min-height:100%}.top{position:sticky;top:0;z-index:2;background:var(--bg);justify-content:flex-start;gap:4px;padding:max(6px,var(--sat)) 8px 6px}

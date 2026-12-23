@@ -10,7 +10,8 @@ V = 'hamster-' + h.hexdigest()[:8]
 (R / 'sw.js').write_text(f"""// 由 tools/build-sw.py 產生，不要手改。第一次打開後存起來，之後沒有網路也能玩
 const V='{V}',F={json.dumps(['./'] + F)};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{{cache:'reload'}})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('hamster-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+// 有舊版在用，就把開著的頁面轉到新版（不等 navigate 完成，不然會互相等）
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(async k=>{{const old=k.filter(x=>x.startsWith('hamster-')&&x!==V);await Promise.all(old.map(x=>caches.delete(x)));await self.clients.claim();if(old.length)for(const c of await self.clients.matchAll({{type:'window'}}))try{{c.navigate(c.url.split('#')[0]).catch(()=>{{}})}}catch(_){{}}}})));
 self.addEventListener('fetch',e=>{{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.open(V).then(c=>c.match(e.request,{{ignoreSearch:true}})).then(r=>r||fetch(e.request)))}});
 """)
 print(V, len(F))
