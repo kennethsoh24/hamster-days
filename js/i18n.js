@@ -4,6 +4,47 @@ const LANGS = { zh: '繁體中文', en: 'English', ja: '日本語' };
 let LANG = 'zh';
 const DICT = {};
 `大字時鐘 2×2|Big clock 2×2|ビッグ時計 2×2
+牠可以要求的事|Things it may ask for|おねだりしていいこと
+播歌|Play music|音楽をかける
+牠想聽歌時會問你。你按了，才會打開 Spotify|It asks when it wants music. Spotify only opens when you tap|聴きたくなったら聞きます。押したときだけ Spotify を開きます
+看你的照片|See your photos|写真を見る
+你選了，牠才看得到。只在這部裝置裡看，不會上傳|It only sees the one you pick. It stays on this device and is never uploaded|選んだ写真だけ見ます。この端末の中だけで、アップロードしません
+我可以用你的 Spotify 嗎？想聽歌的時候，我會先問你|May I use your Spotify? I will ask you first, every time|Spotify を使ってもいい？ 聴きたいときは、先に聞くね
+我想聽{0}。可以用 Spotify 播嗎？|I want to hear {0}. Can you play it on Spotify?|{0}が聴きたいな。Spotify でかけてくれる？
+我可以看一張你的照片嗎？想知道你那邊長什麼樣子|May I see one of your photos? I want to know what your side looks like|写真を一枚見せてくれる？ そっちはどんなところか知りたい
+可以|You may|いいよ
+先不要|Not now|今はいい
+不要再問|Don’t ask again|もう聞かないで
+播吧|Play it|かけよう
+換一首|Another one|ほかの曲
+給牠看|Show it|見せる
+打開 Spotify|Open Spotify|Spotify を開く
+不用了|No thanks|やめておく
+按一下，我就把耳朵豎起來|Tap it, and my ears go up|押してくれたら、耳を立てるね
+「{0}」對不對？按一下，用 Spotify 找|“{0}”, right? Tap to find it on Spotify|「{0}」だよね？ 押すと Spotify で探すよ
+那我想聽{0}。按一下，用 Spotify 找|Then I want to hear {0}. Tap to find it on Spotify|じゃあ、{0}が聴きたい。押すと Spotify で探すよ
+謝謝你。我先把耳朵豎起來|Thank you. My ears are ready|ありがとう。耳を立てて待ってる
+好。那我先聽木屑的聲音|Okay. I will listen to the wood chips for now|わかった。おがくずの音を聴いてるね
+知道了。這件事，我收進臉頰裡|Got it. I will keep this one in my cheeks|わかった。ほっぺにしまっておくね
+沒關係，我先用想的|That is okay. I will imagine it|だいじょうぶ、想像しておくね
+設定裡可以再打開|You can turn it back on in settings|設定でまたオンにできます
+跟你一起聽了{0}。|Listened to {0} with you.|いっしょに{0}を聴いた。
+剛剛那首，我的腳還在動|My feet are still moving from that song|さっきの曲で、まだ足が動いてる
+一起聽歌|Listen together|いっしょに聴く
+牠挑一首，用 Spotify 打開|It picks one and opens Spotify|一曲えらんで Spotify で開く
+播首歌|Play a song|曲をかけて
+聖誕歌|Christmas songs|クリスマスソング
+新年歌|New Year songs|お正月の曲
+下雨天的鋼琴|rainy day piano|雨の日のピアノ
+睡前的輕音樂|sleepy music|眠る前の音楽
+早晨的吉他|morning guitar|朝のギター
+傍晚的爵士|evening jazz|夕方のジャズ
+跑滾輪的快歌|fast wheel-running songs|回し車で走る曲
+有向日葵的歌|a song with sunflowers|ひまわりの歌
+軟軟的 lo-fi|soft lo-fi|やわらかい lo-fi
+兜風的歌|a driving song|ドライブの曲
+開心的歌|a happy song|たのしい曲
+慢慢的歌|a slow song|ゆっくりの曲
 大字日期 2×2|Big date 2×2|ビッグ日付 2×2
 大字天氣 2×2|Big weather 2×2|ビッグ天気 2×2
 大字天數 2×2|Big day count 2×2|ビッグ日数 2×2

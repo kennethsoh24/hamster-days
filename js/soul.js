@@ -204,7 +204,7 @@ const SOUL = (() => {
   let lastQ = 0;
   /* 自己開口問主人一件事 */
   async function quiz(force) {
-    if (!free() || !force && Date.now() - lastQ < 5 * 6e4) return false; const p = hk.pet, st = hk.st; if (p.asleep || !force && HANDS.has(p.act)) return false; const last = lastQ; lastQ = Date.now(); if (rank && able()) p.bubble('dots', 5);
+    if (!free() || !force && Date.now() - lastQ < 5 * 6e4) return false; const p = hk.pet, st = hk.st; if (p.asleep || !force && HANDS.has(p.act)) return false; const last = lastQ; lastQ = Date.now(); const R = !force && REACH.turn(st); if (R) { quiet = 0; hk.reach(R); return true; } if (rank && able()) p.bubble('dots', 5);
     const just = recent[0] && Date.now() - recent[0].t < 9e5 ? recent[0].z : at(EV.idle.z), q = await ASKS.choose(st, hk.hour(), hk.sky(), rank && able() ? rank : null, just); if (p.bub?.i === 'dots') p.bub = null; if (!q || !free() || p.asleep || !force && HANDS.has(p.act)) { lastQ = last; return false; } ASKS.box(st).askd[q.k] = Date.now(); quiet = 0; hk.quiz(q); return true;
   }
   function ponder() {
